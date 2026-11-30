@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحويل روابط غوغل ماب إلى ياندكس</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--text:#1d2330;--muted:#646b7a;--line:#dfe2e8;--accent:#fc3f1d;--accent2:#1a73e8;--ok:#1e8e3e;--err:#c5221f}
+  @media (prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1c1f27;--text:#e8eaf0;--muted:#9aa1b1;--line:#2e333f;--ok:#5bc779;--err:#f28b82}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+  h1{font-size:1.5rem;margin:0 0 4px}
+  p.sub{color:var(--muted);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  label{display:block;font-weight:600;margin-bottom:8px}
+  textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:var(--bg);color:var(--text);direction:ltr;text-align:left}
+  textarea:focus{outline:2px solid var(--accent2);outline-offset:1px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  button,a.btn{appearance:none;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .primary{background:var(--accent2);color:#fff;flex:1}
+  .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .yandex{background:var(--accent);color:#fff}
+  button:disabled{opacity:.6;cursor:wait}
+  #status{margin-top:12px;min-height:1.6em;color:var(--muted)}
+  #status.err{color:var(--err)}
+  #result{display:none;margin-top:18px}
+  .name{font-weight:600;margin-bottom:12px}
+  .field{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .field .k{color:var(--muted);font-size:.9rem}
+  .field .v{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;font-size:1.05rem;word-break:break-all}
+  .copy{padding:6px 12px;font-size:.9rem}
+  .note{color:var(--muted);font-size:.9rem;margin-top:10px}
+  .copied{color:var(--ok)!important;border-color:var(--ok)!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>تحويل روابط غوغل ماب إلى ياندكس</h1>
+  <p class="sub">الصق رابط الموقع من غوغل ماب لتحصل على خط العرض وخط الطول ورابط ياندكس.</p>
+
+  <div class="card">
+    <label for="in">رابط غوغل ماب</label>
+    <textarea id="in" placeholder="https://maps.app.goo.gl/..."></textarea>
+    <div class="row">
+      <button class="primary" id="go">تحويل</button>
+      <button class="ghost" id="paste" type="button">لصق</button>
+    </div>
+    <div id="status" role="status"></div>
+
+    <div id="result">
+      <div class="name" id="name"></div>
+      <div class="field"><div><div class="k">خط العرض (Latitude)</div><div class="v" id="lat"></div></div><button class="ghost copy" data-copy="lat">نسخ</button></div>
+      <div class="field"><div><div class="k">خط الطول (Longitude)</div><div class="v" id="lng"></div></div><button class="ghost copy" data-copy="lng">نسخ</button></div>
+      <div class="field"><div><div class="k">للبحث في ياندكس</div><div class="v" id="both"></div></div><button class="ghost copy" data-copy="both">نسخ</button></div>
+      <div class="field"><div style="min-width:0"><div class="k">رابط ياندكس</div><div class="v" id="ylink"></div></div><button class="ghost copy" data-copy="ylink">نسخ</button></div>
+      <div class="row">
+        <a class="btn yandex" id="open" target="_blank" rel="noopener">فتح في ياندكس ماب</a>
+        <button class="ghost" id="share" type="button">مشاركة</button>
+      </div>
+      <p class="note">في رابط ياندكس يأتي خط الطول أولاً، أما في خانة البحث فاكتب خط العرض أولاً.</p>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const input = $("in"), go = $("go"), status = $("status");
+let current = null;
+
+function setStatus(msg, err){ status.textContent = msg; status.className = err ? "err" : ""; }
+
+const errors = {
+  "no link": "لم أجد رابطاً في النص. الصق رابط غوغل ماب.",
+  "not a Google Maps link": "هذا ليس رابط غوغل ماب.",
+  "no coordinates": "لم أتمكن من استخراج الإحداثيات من هذا الرابط."
+};
+
+async function convert(){
+  const text = input.value.trim();
+  if(!text){ setStatus("الصق الرابط أولاً.", true); return; }
+  go.disabled = true; $("result").style.display = "none"; setStatus("جاري التحويل…");
+  try{
+    const r = await fetch("/api/resolve?url=" + encodeURIComponent(text));
+    const d = await r.json();
+    if(!r.ok) throw new Error(errors[d.error] || "حدث خطأ: " + d.error);
+    show(d); setStatus("");
+  }catch(e){ setStatus(e.message.includes("fetch") ? "تعذّر الاتصال، حاول مرة أخرى." : e.message, true); }
+  finally{ go.disabled = false; }
+}
+
+function show(d){
+  const lat = d.lat.toFixed(6), lng = d.lng.toFixed(6);
+  const ylink = `https://yandex.com/maps/?pt=${lng},${lat}&z=17&l=map`;
+  current = { lat, lng, both: `${lat}, ${lng}`, ylink, name: d.name };
+  $("name").textContent = d.name || "";
+  $("name").style.display = d.name ? "" : "none";
+  $("lat").textContent = lat; $("lng").textContent = lng;
+  $("both").textContent = current.both; $("ylink").textContent = ylink;
+  $("open").href = ylink;
+  $("share").style.display = navigator.share ? "" : "none";
+  $("result").style.display = "block";
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy]");
+  if(!b || !current) return;
+  try{ await navigator.clipboard.writeText(current[b.dataset.copy]); }catch{ return; }
+  const t = b.textContent; b.textContent = "تم النسخ"; b.classList.add("copied");
+  setTimeout(() => { b.textContent = t; b.classList.remove("copied"); }, 1500);
+});
+
+$("share").onclick = () => current && navigator.share({ title: current.name || "موقع", text: current.both, url: current.ylink }).catch(()=>{});
+$("paste").onclick = async () => { try{ input.value = await navigator.clipboard.readText(); convert(); }catch{ input.focus(); } };
+go.onclick = convert;
+input.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); convert(); } });
+input.addEventListener("paste", () => setTimeout(convert, 0));
+
+// Support links shared to the page: ?url=...
+const q = new URLSearchParams(location.search).get("url") || new URLSearchParams(location.search).get("text");
+if(q){ input.value = q; convert(); }
+</script>
+</body>
+</html>
