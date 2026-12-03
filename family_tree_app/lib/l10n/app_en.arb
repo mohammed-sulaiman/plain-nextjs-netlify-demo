@@ -252,7 +252,7 @@
   "guideBack": "The back button (or your phone’s back) returns to the previous person; the expand button shows the whole tree.",
   "guideLongPress": "Long-press a person for quick actions: edit, add a father, mother, child, spouse…",
   "guidePan": "Drag to move around, or use the scroll bars at the sides. Use + and − to zoom.",
-  "guideMarriedIn": "An orange frame marks people who joined the family by marriage (husbands and wives).",
+  "guideMarriedIn": "People who joined the family by marriage (husbands and wives) have a light orange frame and lighter colours, so the family line stands out.",
   "previousFocus": "Back to previous person",
   "wholeTree": "Show the whole tree",
   "tapFocusHint": "Tap the focus card for details",

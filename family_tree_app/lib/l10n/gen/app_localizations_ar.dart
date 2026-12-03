@@ -794,7 +794,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guideMarriedIn =>
-      'الإطار البرتقالي يميّز من انضم إلى العائلة بالزواج (الأزواج والزوجات).';
+      'من انضم إلى العائلة بالزواج (الأزواج والزوجات) يظهر بإطار برتقالي فاتح وألوان أفتح، لتبرز عائلة النسب.';
 
   @override
   String get previousFocus => 'الرجوع إلى الشخص السابق';

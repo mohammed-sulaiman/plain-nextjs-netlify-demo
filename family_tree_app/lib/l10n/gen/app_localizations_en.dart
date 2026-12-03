@@ -800,7 +800,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideMarriedIn =>
-      'An orange frame marks people who joined the family by marriage (husbands and wives).';
+      'People who joined the family by marriage (husbands and wives) have a light orange frame and lighter colours, so the family line stands out.';
 
   @override
   String get previousFocus => 'Back to previous person';
