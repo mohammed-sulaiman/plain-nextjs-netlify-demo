@@ -1760,6 +1760,24 @@ abstract class AppLocalizations {
   /// **'To see several families together, press the button next to the focus bar (or long-press a person) and add more focus people. The tree then shows everyone around all of them; labels stay relative to the main focus.'**
   String get guideExtraFocus;
 
+  /// No description provided for @treeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree only (hide buttons)'**
+  String get treeOnly;
+
+  /// No description provided for @showControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show buttons'**
+  String get showControls;
+
+  /// No description provided for @guideTreeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.'**
+  String get guideTreeOnly;
+
   /// No description provided for @ageYears.
   ///
   /// In en, this message translates to:

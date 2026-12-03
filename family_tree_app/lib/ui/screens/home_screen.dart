@@ -55,6 +55,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Zoom / whole-tree buttons shown? null = default for the screen size.
   bool? _toolsOpen;
 
+  /// "Tree only": hides the top bar and every floating control except the
+  /// button that brings them back.
+  bool _treeOnly = false;
+
   @override
   void initState() {
     super.initState();
@@ -375,7 +379,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<TreeStore>();
     final hasSample = sampleIdsIn(store.data).isNotEmpty;
-    final narrow = MediaQuery.sizeOf(context).width < 600;
+    // Phones in portrait or landscape (the short side is what matters).
+    final narrow = MediaQuery.sizeOf(context).shortestSide < 600;
     final toolsOpen = _toolsOpen ?? !narrow;
     final account = context.watch<AccountController>();
     final l = context.l10n;
@@ -384,154 +389,179 @@ class _HomeScreenState extends State<HomeScreen> {
     final treeName = cloud?.treeName;
 
     return PopScope(
-      canPop: !store.canGoBack,
+      canPop: !store.canGoBack && !_treeOnly,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) store.goBack();
+        if (didPop) return;
+        // Back first leaves "tree only", then returns to the previous focus.
+        _treeOnly ? setState(() => _treeOnly = false) : store.goBack();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: cloud == null
-              ? Text(l.appTitle)
-              : InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const TreesScreen()),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            treeName == null || treeName.isEmpty
-                                ? l.appTitle
-                                : treeName,
-                            overflow: TextOverflow.ellipsis,
+        appBar: _treeOnly
+            ? null
+            : AppBar(
+                title: cloud == null
+                    ? Text(l.appTitle)
+                    : InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const TreesScreen(),
                           ),
                         ),
-                        const Icon(Icons.arrow_drop_down),
-                        if (!store.canEdit) ...[
-                          const SizedBox(width: 4),
-                          Chip(
-                            visualDensity: VisualDensity.compact,
-                            avatar: const Icon(
-                              Icons.visibility_outlined,
-                              size: 16,
-                            ),
-                            label: Text(l.viewOnly),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  treeName == null || treeName.isEmpty
+                                      ? l.appTitle
+                                      : treeName,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const Icon(Icons.arrow_drop_down),
+                              if (!store.canEdit) ...[
+                                const SizedBox(width: 4),
+                                Chip(
+                                  visualDensity: VisualDensity.compact,
+                                  avatar: const Icon(
+                                    Icons.visibility_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(l.viewOnly),
+                                ),
+                              ],
+                            ],
                           ),
-                        ],
-                      ],
-                    ),
+                        ),
+                      ),
+                actions: [
+                  IconButton(
+                    tooltip: l.howToUse,
+                    icon: const Icon(Icons.help_outline),
+                    onPressed: () => showGuide(context),
                   ),
-                ),
-          actions: [
-            IconButton(
-              tooltip: l.howToUse,
-              icon: const Icon(Icons.help_outline),
-              onPressed: () => showGuide(context),
-            ),
-            if (store.isCloud)
-              IconButton(
-                tooltip: l.shareTree,
-                icon: const Icon(Icons.group_add_outlined),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ShareTreeScreen()),
-                ),
-              ),
-            IconButton(
-              tooltip: l.search,
-              icon: const Icon(Icons.search),
-              onPressed: store.data.isEmpty
-                  ? null
-                  : () async {
-                      final id = await pickPerson(context, title: l.search);
-                      if (id != null) store.setFocus(id);
-                    },
-            ),
-            IconButton(
-              tooltip: l.displayOptions,
-              icon: const Icon(Icons.tune),
-              onPressed: () => showDisplayOptions(context),
-            ),
-            // On phones these two live in the ⋮ menu, so the title fits.
-            if (!narrow)
-              IconButton(
-                tooltip: l.relationshipCalculator,
-                icon: const Icon(Icons.diversity_3),
-                onPressed: store.data.isEmpty
-                    ? null
-                    : () => Navigator.push(
+                  if (store.isCloud)
+                    IconButton(
+                      tooltip: l.shareTree,
+                      icon: const Icon(Icons.group_add_outlined),
+                      onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const RelationshipScreen(),
+                          builder: (_) => const ShareTreeScreen(),
                         ),
                       ),
-              ),
-            if (!narrow)
-              IconButton(
-                tooltip: l.familyMap,
-                icon: const Icon(Icons.map_outlined),
-                onPressed: store.data.isEmpty
-                    ? null
-                    : () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const MapScreen()),
+                    ),
+                  IconButton(
+                    tooltip: l.search,
+                    icon: const Icon(Icons.search),
+                    onPressed: store.data.isEmpty
+                        ? null
+                        : () async {
+                            final id = await pickPerson(
+                              context,
+                              title: l.search,
+                            );
+                            if (id != null) store.setFocus(id);
+                          },
+                  ),
+                  IconButton(
+                    tooltip: l.displayOptions,
+                    icon: const Icon(Icons.tune),
+                    onPressed: () => showDisplayOptions(context),
+                  ),
+                  // On phones these two live in the ⋮ menu, so the title fits.
+                  if (!narrow)
+                    IconButton(
+                      tooltip: l.relationshipCalculator,
+                      icon: const Icon(Icons.diversity_3),
+                      onPressed: store.data.isEmpty
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RelationshipScreen(),
+                              ),
+                            ),
+                    ),
+                  if (!narrow)
+                    IconButton(
+                      tooltip: l.familyMap,
+                      icon: const Icon(Icons.map_outlined),
+                      onPressed: store.data.isEmpty
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const MapScreen(),
+                              ),
+                            ),
+                    ),
+                  PopupMenuButton<_Menu>(
+                    onSelected: _menu,
+                    itemBuilder: (_) => [
+                      if (narrow && !store.data.isEmpty) ...[
+                        PopupMenuItem(
+                          value: _Menu.relationship,
+                          child: Text(l.relationshipCalculator),
+                        ),
+                        PopupMenuItem(
+                          value: _Menu.map,
+                          child: Text(l.familyMap),
+                        ),
+                        const PopupMenuDivider(),
+                      ],
+                      if (store.canEdit)
+                        PopupMenuItem(
+                          value: _Menu.importGed,
+                          child: Text(l.importGedcom),
+                        ),
+                      PopupMenuItem(
+                        value: _Menu.exportGed,
+                        child: Text(l.exportGedcom),
                       ),
-              ),
-            PopupMenuButton<_Menu>(
-              onSelected: _menu,
-              itemBuilder: (_) => [
-                if (narrow && !store.data.isEmpty) ...[
-                  PopupMenuItem(
-                    value: _Menu.relationship,
-                    child: Text(l.relationshipCalculator),
+                      PopupMenuItem(
+                        value: _Menu.exportPdf,
+                        child: Text(l.exportPdf),
+                      ),
+                      PopupMenuItem(
+                        value: _Menu.exportPng,
+                        child: Text(l.exportImage),
+                      ),
+                      if (store.canEdit && !hasSample)
+                        PopupMenuItem(
+                          value: _Menu.sample,
+                          child: Text(l.loadSample),
+                        ),
+                      if (store.canEdit && hasSample)
+                        PopupMenuItem(
+                          value: _Menu.removeSample,
+                          child: Text(l.removeSample),
+                        ),
+                      if (store.canEdit && !store.data.isEmpty)
+                        PopupMenuItem(
+                          value: _Menu.newTree,
+                          child: Text(l.startNewTree),
+                        ),
+                      const PopupMenuDivider(),
+                      PopupMenuItem(
+                        value: _Menu.settings,
+                        child: Text(l.settings),
+                      ),
+                    ],
                   ),
-                  PopupMenuItem(value: _Menu.map, child: Text(l.familyMap)),
-                  const PopupMenuDivider(),
                 ],
-                if (store.canEdit)
-                  PopupMenuItem(
-                    value: _Menu.importGed,
-                    child: Text(l.importGedcom),
-                  ),
-                PopupMenuItem(
-                  value: _Menu.exportGed,
-                  child: Text(l.exportGedcom),
-                ),
-                PopupMenuItem(value: _Menu.exportPdf, child: Text(l.exportPdf)),
-                PopupMenuItem(
-                  value: _Menu.exportPng,
-                  child: Text(l.exportImage),
-                ),
-                if (store.canEdit && !hasSample)
-                  PopupMenuItem(value: _Menu.sample, child: Text(l.loadSample)),
-                if (store.canEdit && hasSample)
-                  PopupMenuItem(
-                    value: _Menu.removeSample,
-                    child: Text(l.removeSample),
-                  ),
-                if (store.canEdit && !store.data.isEmpty)
-                  PopupMenuItem(
-                    value: _Menu.newTree,
-                    child: Text(l.startNewTree),
-                  ),
-                const PopupMenuDivider(),
-                PopupMenuItem(value: _Menu.settings, child: Text(l.settings)),
-              ],
-            ),
-          ],
-        ),
+              ),
         body: store.loading
             ? const Center(child: CircularProgressIndicator())
             : store.data.isEmpty
             ? _EmptyState(onSample: _loadSample, canEdit: store.canEdit)
             : Column(
                 children: [
-                  if (hasSample && store.canEdit)
+                  if (hasSample && store.canEdit && !_treeOnly)
                     _SampleBanner(onRemove: _removeSample),
                   Expanded(
                     child: Stack(
@@ -546,10 +576,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               : store.setFocus(id),
                           onPersonLongPress: _personActions,
                         ),
-                        if (focus != null)
+                        if (focus != null && !_treeOnly)
                           PositionedDirectional(
-                            start: 12,
-                            top: 12,
+                            start: narrow ? 8 : 12,
+                            top: narrow ? 8 : 12,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -557,6 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     _FocusChip(
+                                      compact: narrow,
                                       person: focus,
                                       onTap: () => _openDetails(focus.id),
                                     ),
@@ -565,6 +596,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                     // shows all their families together.
                                     IconButton.filledTonal(
                                       tooltip: l.addFocus,
+                                      visualDensity: narrow
+                                          ? VisualDensity.compact
+                                          : null,
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: Theme.of(context)
+                                            .colorScheme
+                                            .secondaryContainer
+                                            .withValues(alpha: 0.7),
+                                      ),
                                       icon: const Icon(Icons.add_location_alt),
                                       onPressed: () async {
                                         final id = await pickPerson(
@@ -585,6 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 if (store.extraFocus.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   InputChip(
+                                    visualDensity: VisualDensity.compact,
                                     avatar: const Icon(
                                       Icons.push_pin,
                                       size: 18,
@@ -613,54 +654,72 @@ class _HomeScreenState extends State<HomeScreen> {
                           // (folded by default on phones).
                           child: Column(
                             children: [
-                              if (store.canGoBack) ...[
+                              if (!_treeOnly) ...[
+                                if (store.canGoBack) ...[
+                                  _RoundButton(
+                                    icon:
+                                        Directionality.of(context) ==
+                                            TextDirection.rtl
+                                        ? Icons.arrow_forward
+                                        : Icons.arrow_back,
+                                    tooltip: l.previousFocus,
+                                    onTap: store.goBack,
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+                                if (toolsOpen) ...[
+                                  _RoundButton(
+                                    icon: Icons.zoom_out_map,
+                                    tooltip: l.wholeTree,
+                                    onTap: () =>
+                                        _treeKey.currentState?.showWholeTree(),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _RoundButton(
+                                    icon: Icons.add,
+                                    tooltip: l.zoomIn,
+                                    onTap: () =>
+                                        _treeKey.currentState?.zoom(1.25),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _RoundButton(
+                                    icon: Icons.remove,
+                                    tooltip: l.zoomOut,
+                                    onTap: () =>
+                                        _treeKey.currentState?.zoom(0.8),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _RoundButton(
+                                    icon: Icons.my_location,
+                                    tooltip: l.recenter,
+                                    onTap: () =>
+                                        _treeKey.currentState?.recenter(),
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
                                 _RoundButton(
-                                  icon:
-                                      Directionality.of(context) ==
-                                          TextDirection.rtl
-                                      ? Icons.arrow_forward
-                                      : Icons.arrow_back,
-                                  tooltip: l.previousFocus,
-                                  onTap: store.goBack,
+                                  icon: toolsOpen
+                                      ? Icons.close
+                                      : Icons.zoom_in_map,
+                                  tooltip: toolsOpen
+                                      ? l.hideTools
+                                      : l.showTools,
+                                  onTap: () =>
+                                      setState(() => _toolsOpen = !toolsOpen),
                                 ),
                                 const SizedBox(height: 8),
                               ],
-                              if (toolsOpen) ...[
-                                _RoundButton(
-                                  icon: Icons.zoom_out_map,
-                                  tooltip: l.wholeTree,
-                                  onTap: () =>
-                                      _treeKey.currentState?.showWholeTree(),
-                                ),
-                                const SizedBox(height: 8),
-                                _RoundButton(
-                                  icon: Icons.add,
-                                  tooltip: l.zoomIn,
-                                  onTap: () =>
-                                      _treeKey.currentState?.zoom(1.25),
-                                ),
-                                const SizedBox(height: 8),
-                                _RoundButton(
-                                  icon: Icons.remove,
-                                  tooltip: l.zoomOut,
-                                  onTap: () => _treeKey.currentState?.zoom(0.8),
-                                ),
-                                const SizedBox(height: 8),
-                                _RoundButton(
-                                  icon: Icons.my_location,
-                                  tooltip: l.recenter,
-                                  onTap: () =>
-                                      _treeKey.currentState?.recenter(),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
+                              // Hide / show everything that floats over the
+                              // tree (and the top bar).
                               _RoundButton(
-                                icon: toolsOpen
-                                    ? Icons.close
-                                    : Icons.zoom_in_map,
-                                tooltip: toolsOpen ? l.hideTools : l.showTools,
+                                icon: _treeOnly
+                                    ? Icons.fullscreen_exit
+                                    : Icons.fullscreen,
+                                tooltip: _treeOnly
+                                    ? l.showControls
+                                    : l.treeOnly,
                                 onTap: () =>
-                                    setState(() => _toolsOpen = !toolsOpen),
+                                    setState(() => _treeOnly = !_treeOnly),
                               ),
                             ],
                           ),
@@ -670,7 +729,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-        floatingActionButton: store.data.isEmpty || !store.canEdit
+        floatingActionButton: store.data.isEmpty || !store.canEdit || _treeOnly
             ? null
             // A small round button on phones so it covers less of the tree.
             : narrow
@@ -767,34 +826,45 @@ class _RoundButton extends StatelessWidget {
 class _FocusChip extends StatelessWidget {
   final Person person;
   final VoidCallback onTap;
-  const _FocusChip({required this.person, required this.onTap});
+
+  /// Phones: one smaller line, without the hint (the guide explains it).
+  final bool compact;
+  const _FocusChip({
+    required this.person,
+    required this.onTap,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final theme = Theme.of(context);
     return Material(
       elevation: 2,
       borderRadius: BorderRadius.circular(24),
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.92),
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
+          padding: compact
+              ? const EdgeInsetsDirectional.fromSTEB(4, 4, 10, 4)
+              : const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PersonAvatar(person: person, size: 30),
+              PersonAvatar(person: person, size: compact ? 24 : 30),
               const SizedBox(width: 8),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${l.focusLabel}: ${person.displayName}'),
                   Text(
-                    l.tapFocusHint,
-                    style: Theme.of(context).textTheme.labelSmall,
+                    '${l.focusLabel}: ${person.displayName}',
+                    style: compact ? theme.textTheme.labelLarge : null,
                   ),
+                  if (!compact)
+                    Text(l.tapFocusHint, style: theme.textTheme.labelSmall),
                 ],
               ),
             ],

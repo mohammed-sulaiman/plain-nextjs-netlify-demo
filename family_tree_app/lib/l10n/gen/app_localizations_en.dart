@@ -881,6 +881,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'To see several families together, press the button next to the focus bar (or long-press a person) and add more focus people. The tree then shows everyone around all of them; labels stay relative to the main focus.';
 
   @override
+  String get treeOnly => 'Tree only (hide buttons)';
+
+  @override
+  String get showControls => 'Show buttons';
+
+  @override
+  String get guideTreeOnly =>
+      'The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

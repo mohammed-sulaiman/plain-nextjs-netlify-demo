@@ -189,11 +189,18 @@ class FamilyTreeViewState extends State<FamilyTreeView>
 
   /// Mouse wheel scrolls (Shift = sideways); Ctrl/⌘ + wheel zooms.
   /// Trackpads are left to InteractiveViewer, which already pans with them.
+  ///
+  /// InteractiveViewer zooms on every wheel event itself. This listener sits
+  /// below it, so it sees the event first: it remembers the view, and once
+  /// all handlers have run (the resolver callback) puts the zoom back and
+  /// scrolls instead. Pinch-to-zoom keeps InteractiveViewer's defaults.
   void _onPointerSignal(PointerSignalEvent e) {
     if (e is! PointerScrollEvent || e.kind == PointerDeviceKind.trackpad) {
       return;
     }
+    final before = _controller.value.clone();
     GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+      _controller.value = before;
       final keys = HardwareKeyboard.instance;
       var d = (event as PointerScrollEvent).scrollDelta;
       if (keys.isControlPressed || keys.isMetaPressed) {
@@ -255,9 +262,6 @@ class FamilyTreeViewState extends State<FamilyTreeView>
               minScale: 0.15,
               maxScale: 2.5,
               boundaryMargin: const EdgeInsets.all(_margin),
-              // The mouse wheel scrolls (see _onPointerSignal) instead of
-              // zooming; pinch-to-zoom is unaffected.
-              scaleFactor: double.infinity,
               onInteractionStart: (_) => _anim.stop(),
               child: Listener(
                 onPointerSignal: _onPointerSignal,
