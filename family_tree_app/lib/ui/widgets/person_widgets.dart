@@ -82,8 +82,9 @@ double cardHeightFor(Set<CardField> fields) {
 
 const double cardWidth = 156;
 
-/// Frame colour of people who joined the family by marriage.
-const marriedInColor = Color(0xFFE08A00);
+/// Frame colour of people who joined the family by marriage: a light amber,
+/// so they read as "around" the family line rather than part of it.
+const marriedInColor = Color(0xFFF2B872);
 
 class PersonCard extends StatelessWidget {
   final Person person;
@@ -144,11 +145,21 @@ class PersonCard extends StatelessWidget {
       lines.add(t ?? '');
     }
 
+    // People who married into the family are drawn lighter (background,
+    // frame, photo and text) so the family line stands out.
+    final faded = marriedIn && !isFocus;
     final border = isFocus
         ? Border.all(color: theme.colorScheme.primary, width: 3.5)
         : marriedIn
-            ? Border.all(color: marriedInColor, width: 3)
+            ? Border.all(color: marriedInColor, width: 2.5)
             : Border.all(color: theme.colorScheme.outlineVariant);
+    final background = faded
+        ? Color.lerp(
+            genderColor(context, p.gender), theme.colorScheme.surface, 0.6)!
+        : genderColor(context, p.gender);
+    final textColor = faded
+        ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8)
+        : null;
 
     return Semantics(
       button: true,
@@ -161,7 +172,7 @@ class PersonCard extends StatelessWidget {
           onLongPress: onLongPress,
           child: Ink(
             decoration: BoxDecoration(
-              color: genderColor(context, p.gender),
+              color: background,
               borderRadius: BorderRadius.circular(14),
               border: border,
               boxShadow: isFocus
@@ -197,7 +208,8 @@ class PersonCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: isFocus
                             ? theme.colorScheme.onPrimary
-                            : theme.colorScheme.primary,
+                            : theme.colorScheme.primary
+                                .withValues(alpha: faded ? 0.7 : 1),
                       ),
                     ),
                   ),
@@ -205,7 +217,10 @@ class PersonCard extends StatelessWidget {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      PersonAvatar(person: p, size: 56),
+                      Opacity(
+                        opacity: faded ? 0.65 : 1,
+                        child: PersonAvatar(person: p, size: 56),
+                      ),
                       if (p.isDeceased)
                         PositionedDirectional(
                           end: -4,
@@ -221,8 +236,10 @@ class PersonCard extends StatelessWidget {
                   p.displayName.isEmpty ? l.unnamed : p.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700, height: 1.25),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                      color: textColor),
                 ),
                 for (final t in lines)
                   SizedBox(
@@ -231,7 +248,8 @@ class PersonCard extends StatelessWidget {
                       t,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: textColor),
                     ),
                   ),
               ],

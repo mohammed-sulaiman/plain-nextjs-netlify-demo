@@ -1613,7 +1613,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideMarriedIn.
   ///
   /// In en, this message translates to:
-  /// **'An orange frame marks people who joined the family by marriage (husbands and wives).'**
+  /// **'People who joined the family by marriage (husbands and wives) have a light orange frame and lighter colours, so the family line stands out.'**
   String get guideMarriedIn;
 
   /// No description provided for @previousFocus.
