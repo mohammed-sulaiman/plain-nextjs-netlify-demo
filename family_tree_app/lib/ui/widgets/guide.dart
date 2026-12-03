@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/kinship.dart';
+import '../../models/models.dart';
 import '../../state/settings_store.dart';
 import '../common.dart';
-import 'person_widgets.dart' show marriedInColor;
 
 /// "How to read and use the tree": shown on first launch and from the help
 /// button. Also lets people pick the language up front.
@@ -91,6 +92,7 @@ class _GuideSheet extends StatelessWidget {
                       width: 40,
                       height: 28,
                       decoration: BoxDecoration(
+                        color: focusBackground(context),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: scheme.primary, width: 3),
                       ),
@@ -102,12 +104,33 @@ class _GuideSheet extends StatelessWidget {
                       width: 40,
                       height: 28,
                       decoration: BoxDecoration(
+                        color: Color.lerp(genderColor(context, Gender.female),
+                            scheme.surface, 0.6),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: marriedInColor, width: 3),
                       ),
                     ),
                     l.guideMarriedIn,
                   ),
+                  heading(l.guideGroupsTitle),
+                  for (final b in [
+                    FamilyBranch.ancestor,
+                    FamilyBranch.sibling,
+                    FamilyBranch.descendant,
+                    FamilyBranch.paternal,
+                    FamilyBranch.maternal,
+                  ])
+                    item(
+                      Container(
+                        width: 40,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: branchColor(b), width: 3),
+                        ),
+                      ),
+                      branchLabel(l, b),
+                    ),
                   item(Icon(Icons.favorite, color: scheme.tertiary), l.guideMarriage),
                   item(Icon(Icons.heart_broken, color: scheme.tertiary),
                       l.guideDivorce),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/models.dart';
 import '../../services/cloud.dart';
+import '../../logic/kinship.dart';
 import '../../state/settings_store.dart';
 import '../../state/tree_store.dart';
 import '../common.dart';
@@ -82,9 +83,6 @@ double cardHeightFor(Set<CardField> fields) {
 
 const double cardWidth = 156;
 
-/// Frame colour of people who joined the family by marriage: a light amber,
-/// so they read as "around" the family line rather than part of it.
-const marriedInColor = Color(0xFFF2B872);
 
 class PersonCard extends StatelessWidget {
   final Person person;
@@ -92,8 +90,11 @@ class PersonCard extends StatelessWidget {
 
   /// How this person is related to the focus person, e.g. "الأب".
   final String? relationLabel;
-  /// Joined the family by marriage: drawn with a different frame.
+  /// Joined the family by marriage: drawn lighter and without a frame.
   final bool marriedIn;
+
+  /// Part of the family relative to the focus; colours the frame and label.
+  final FamilyBranch? branch;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -103,6 +104,7 @@ class PersonCard extends StatelessWidget {
     this.isFocus = false,
     this.relationLabel,
     this.marriedIn = false,
+    this.branch,
     this.onTap,
     this.onLongPress,
   });
@@ -145,18 +147,23 @@ class PersonCard extends StatelessWidget {
       lines.add(t ?? '');
     }
 
-    // People who married into the family are drawn lighter (background,
-    // frame, photo and text) so the family line stands out.
+    // People who married into the family are drawn lighter and without a
+    // frame; the family's own members get a frame in their branch colour
+    // (paternal side, maternal side, siblings …) so groups stand out.
     final faded = marriedIn && !isFocus;
+    final groupColor =
+        branch == null ? theme.colorScheme.primary : branchColor(branch!);
     final border = isFocus
         ? Border.all(color: theme.colorScheme.primary, width: 3.5)
         : marriedIn
-            ? Border.all(color: marriedInColor, width: 2.5)
-            : Border.all(color: theme.colorScheme.outlineVariant);
-    final background = faded
-        ? Color.lerp(
-            genderColor(context, p.gender), theme.colorScheme.surface, 0.6)!
-        : genderColor(context, p.gender);
+            ? Border.all(color: Colors.transparent, width: 2.5)
+            : Border.all(color: groupColor, width: 2.5);
+    final background = isFocus
+        ? focusBackground(context)
+        : faded
+            ? Color.lerp(
+                genderColor(context, p.gender), theme.colorScheme.surface, 0.6)!
+            : genderColor(context, p.gender);
     final textColor = faded
         ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8)
         : null;
@@ -208,8 +215,7 @@ class PersonCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: isFocus
                             ? theme.colorScheme.onPrimary
-                            : theme.colorScheme.primary
-                                .withValues(alpha: faded ? 0.7 : 1),
+                            : groupColor.withValues(alpha: faded ? 0.7 : 1),
                       ),
                     ),
                   ),

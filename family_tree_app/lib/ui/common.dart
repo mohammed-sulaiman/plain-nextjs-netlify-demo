@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../logic/dates.dart';
+import '../logic/kinship.dart';
 import '../logic/lineage.dart';
 import '../models/models.dart';
 import '../state/settings_store.dart';
@@ -35,13 +36,40 @@ String lineageOf(BuildContext context, FamilyData d, String id,
       includeFamilyName: family);
 }
 
+/// Background of the focus person's card: stands out from every gender tint.
+Color focusBackground(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF4D4420)
+        : const Color(0xFFFFF1BF);
+
+/// Frame / label colour of each part of the family (see [FamilyBranch]).
+Color branchColor(FamilyBranch b) => switch (b) {
+      FamilyBranch.self => const Color(0xFF2E7D6B),
+      FamilyBranch.ancestor => const Color(0xFF8D6E63),
+      FamilyBranch.descendant => const Color(0xFF43A047),
+      FamilyBranch.sibling => const Color(0xFF00897B),
+      FamilyBranch.paternal => const Color(0xFF1E88E5),
+      FamilyBranch.maternal => const Color(0xFF8E24AA),
+      FamilyBranch.other => const Color(0xFF9E9E9E),
+    };
+
+String branchLabel(AppLocalizations l, FamilyBranch b) => switch (b) {
+      FamilyBranch.self => l.focusSelf,
+      FamilyBranch.ancestor => l.branchAncestors,
+      FamilyBranch.descendant => l.branchDescendants,
+      FamilyBranch.sibling => l.branchSiblings,
+      FamilyBranch.paternal => l.branchPaternal,
+      FamilyBranch.maternal => l.branchMaternal,
+      FamilyBranch.other => l.branchOther,
+    };
+
 Color genderColor(BuildContext context, Gender g) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   switch (g) {
     case Gender.male:
       return dark ? const Color(0xFF2B4A6B) : const Color(0xFFDCEBFA);
     case Gender.female:
-      return dark ? const Color(0xFF6B2B4A) : const Color(0xFFFADCEB);
+      return dark ? const Color(0xFF5A2E43) : const Color(0xFFFCEAF2);
     case Gender.unknown:
       return dark ? const Color(0xFF444444) : const Color(0xFFEDEDED);
   }

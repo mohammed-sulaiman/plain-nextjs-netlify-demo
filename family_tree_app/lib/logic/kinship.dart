@@ -311,3 +311,47 @@ class MahramResult {
   const MahramResult(this.status,
       {this.reason, this.requiresConsummation = false});
 }
+
+/// Which part of the family a person belongs to, seen from the focus
+/// person. Used to colour each group (e.g. paternal uncles and aunts vs
+/// maternal uncles and aunts) differently in the tree.
+enum FamilyBranch {
+  self,
+
+  /// Parents, grandparents … (the direct line up).
+  ancestor,
+
+  /// Children, grandchildren … (the direct line down).
+  descendant,
+
+  /// Siblings and their descendants (nephews, nieces …).
+  sibling,
+
+  /// Relatives through the father: paternal uncles, aunts, cousins …
+  paternal,
+
+  /// Relatives through the mother: maternal uncles, aunts, cousins …
+  maternal,
+
+  /// Related only by marriage (spouses, in-laws), or not at all.
+  other,
+}
+
+FamilyBranch branchOf(Relation r, FamilyData d) {
+  switch (r.type) {
+    case RelationType.self:
+      return FamilyBranch.self;
+    case RelationType.blood:
+      final p = r.path!;
+      if (p.up == 0) return FamilyBranch.descendant;
+      if (p.down == 0) return FamilyBranch.ancestor;
+      if (p.up == 1) return FamilyBranch.sibling;
+      // The parent of the focus person through whom they are related.
+      final viaParent = d[p.pathA[1]];
+      if (viaParent?.gender == Gender.male) return FamilyBranch.paternal;
+      if (viaParent?.gender == Gender.female) return FamilyBranch.maternal;
+      return FamilyBranch.other;
+    default:
+      return FamilyBranch.other;
+  }
+}
