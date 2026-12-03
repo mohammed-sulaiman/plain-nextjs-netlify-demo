@@ -804,10 +804,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapFocusHint => 'Tap the focus card for details';
 
   @override
-  String get guideMarriedIn =>
-      'People who joined the family by marriage (husbands and wives) are drawn in lighter colours, without a frame.';
-
-  @override
   String get guideFocus =>
       'The card with the yellow background and thick green frame is the focus person. Generations above are ancestors, below are descendants.';
 
@@ -854,6 +850,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAll => 'Delete all';
+
+  @override
+  String get guideMarriedIn =>
+      'People who joined the family by marriage have their own light colours (orange for women, grey-blue for men) and no frame.';
+
+  @override
+  String get showTools => 'Show zoom buttons';
+
+  @override
+  String get hideTools => 'Hide zoom buttons';
 
   @override
   String ageYears(int n) {

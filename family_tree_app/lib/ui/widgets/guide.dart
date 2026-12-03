@@ -104,8 +104,7 @@ class _GuideSheet extends StatelessWidget {
                       width: 40,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: Color.lerp(genderColor(context, Gender.female),
-                            scheme.surface, 0.6),
+                        color: marriedInBackground(context, Gender.female),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),

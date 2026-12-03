@@ -64,4 +64,25 @@ void main() {
     expect(view.currentTranslation.dy, lessThan(start.dy));
     expect(view.currentTranslation.dx, closeTo(start.dx, 1e-6));
   });
+
+  testWidgets('on phones the tools fold away and two actions move to the menu',
+      (tester) async {
+    await pumpPhone(tester);
+    // Folded by default: only the toggle is shown.
+    expect(find.byTooltip('عرض الشجرة كاملة'), findsNothing);
+    expect(find.byTooltip('إظهار أزرار التكبير'), findsOneWidget);
+    await tester.tap(find.byTooltip('إظهار أزرار التكبير'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('عرض الشجرة كاملة'), findsOneWidget);
+    await tester.tap(find.byTooltip('إخفاء أزرار التكبير'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('عرض الشجرة كاملة'), findsNothing);
+
+    // Relationship calculator and map are in the ⋮ menu, not the bar.
+    expect(find.byTooltip('حاسبة القرابة'), findsNothing);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('حاسبة القرابة'), findsOneWidget);
+    expect(find.text('خريطة العائلة'), findsOneWidget);
+  });
 }

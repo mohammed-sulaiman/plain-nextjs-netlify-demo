@@ -1622,12 +1622,6 @@ abstract class AppLocalizations {
   /// **'Tap the focus card for details'**
   String get tapFocusHint;
 
-  /// No description provided for @guideMarriedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'People who joined the family by marriage (husbands and wives) are drawn in lighter colours, without a frame.'**
-  String get guideMarriedIn;
-
   /// No description provided for @guideFocus.
   ///
   /// In en, this message translates to:
@@ -1711,6 +1705,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete all'**
   String get deleteAll;
+
+  /// No description provided for @guideMarriedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'People who joined the family by marriage have their own light colours (orange for women, grey-blue for men) and no frame.'**
+  String get guideMarriedIn;
+
+  /// No description provided for @showTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Show zoom buttons'**
+  String get showTools;
+
+  /// No description provided for @hideTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide zoom buttons'**
+  String get hideTools;
 
   /// No description provided for @ageYears.
   ///

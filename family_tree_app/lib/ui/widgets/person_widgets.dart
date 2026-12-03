@@ -161,12 +161,10 @@ class PersonCard extends StatelessWidget {
     final background = isFocus
         ? focusBackground(context)
         : faded
-            ? Color.lerp(
-                genderColor(context, p.gender), theme.colorScheme.surface, 0.6)!
+            ? marriedInBackground(context, p.gender)
             : genderColor(context, p.gender);
-    final textColor = faded
-        ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8)
-        : null;
+    // Text stays fully readable for everyone.
+    const Color? textColor = null;
 
     return Semantics(
       button: true,
@@ -215,7 +213,7 @@ class PersonCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: isFocus
                             ? theme.colorScheme.onPrimary
-                            : groupColor.withValues(alpha: faded ? 0.7 : 1),
+                            : groupColor,
                       ),
                     ),
                   ),
@@ -224,7 +222,7 @@ class PersonCard extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       Opacity(
-                        opacity: faded ? 0.65 : 1,
+                        opacity: 1,
                         child: PersonAvatar(person: p, size: 56),
                       ),
                       if (p.isDeceased)

@@ -798,10 +798,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tapFocusHint => 'اضغط على المحور لعرض التفاصيل';
 
   @override
-  String get guideMarriedIn =>
-      'من انضم إلى العائلة بالزواج (الأزواج والزوجات) يظهر بألوان فاتحة وبلا إطار.';
-
-  @override
   String get guideFocus =>
       'البطاقة ذات الخلفية الصفراء والإطار الأخضر العريض هي المحور. الأجيال أعلاه هم الآباء والأجداد، وأسفله الأبناء والأحفاد.';
 
@@ -846,6 +842,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAll => 'حذف الكل';
+
+  @override
+  String get guideMarriedIn =>
+      'من انضم إلى العائلة بالزواج يظهر بألوان فاتحة خاصة (برتقالي فاتح للنساء، ورمادي مزرق للرجال) وبلا إطار.';
+
+  @override
+  String get showTools => 'إظهار أزرار التكبير';
+
+  @override
+  String get hideTools => 'إخفاء أزرار التكبير';
 
   @override
   String ageYears(int n) {

@@ -36,6 +36,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 enum _Menu {
+  relationship,
+  map,
   importGed,
   exportGed,
   exportPdf,
@@ -49,6 +51,9 @@ enum _Menu {
 class _HomeScreenState extends State<HomeScreen> {
   final _treeKey = GlobalKey<FamilyTreeViewState>();
   final _captureKey = GlobalKey();
+
+  /// Zoom / whole-tree buttons shown? null = default for the screen size.
+  bool? _toolsOpen;
 
   @override
   void initState() {
@@ -170,6 +175,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final l = context.l10n;
     final store = treeOf(context);
     switch (m) {
+      case _Menu.relationship:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const RelationshipScreen()),
+        );
+      case _Menu.map:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MapScreen()),
+        );
       case _Menu.settings:
         Navigator.push(
           context,
@@ -341,6 +356,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<TreeStore>();
     final hasSample = sampleIdsIn(store.data).isNotEmpty;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final toolsOpen = _toolsOpen ?? !narrow;
     final account = context.watch<AccountController>();
     final l = context.l10n;
     final focus = store.focusId == null ? null : store.data[store.focusId!];
@@ -421,31 +438,42 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.tune),
               onPressed: () => showDisplayOptions(context),
             ),
-            IconButton(
-              tooltip: l.relationshipCalculator,
-              icon: const Icon(Icons.diversity_3),
-              onPressed: store.data.isEmpty
-                  ? null
-                  : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RelationshipScreen(),
+            // On phones these two live in the ⋮ menu, so the title fits.
+            if (!narrow)
+              IconButton(
+                tooltip: l.relationshipCalculator,
+                icon: const Icon(Icons.diversity_3),
+                onPressed: store.data.isEmpty
+                    ? null
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RelationshipScreen(),
+                        ),
                       ),
-                    ),
-            ),
-            IconButton(
-              tooltip: l.familyMap,
-              icon: const Icon(Icons.map_outlined),
-              onPressed: store.data.isEmpty
-                  ? null
-                  : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MapScreen()),
-                    ),
-            ),
+              ),
+            if (!narrow)
+              IconButton(
+                tooltip: l.familyMap,
+                icon: const Icon(Icons.map_outlined),
+                onPressed: store.data.isEmpty
+                    ? null
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const MapScreen()),
+                      ),
+              ),
             PopupMenuButton<_Menu>(
               onSelected: _menu,
               itemBuilder: (_) => [
+                if (narrow && !store.data.isEmpty) ...[
+                  PopupMenuItem(
+                    value: _Menu.relationship,
+                    child: Text(l.relationshipCalculator),
+                  ),
+                  PopupMenuItem(value: _Menu.map, child: Text(l.familyMap)),
+                  const PopupMenuDivider(),
+                ],
                 if (store.canEdit)
                   PopupMenuItem(
                     value: _Menu.importGed,
@@ -512,6 +540,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           // Leaves room for the vertical scrollbar at the edge.
                           end: 24,
                           bottom: 96,
+                          // Back stays visible; the view tools fold away
+                          // behind one button so they don't cover the tree
+                          // (folded by default on phones).
                           child: Column(
                             children: [
                               if (store.canGoBack) ...[
@@ -526,29 +557,42 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 const SizedBox(height: 8),
                               ],
+                              if (toolsOpen) ...[
+                                _RoundButton(
+                                  icon: Icons.zoom_out_map,
+                                  tooltip: l.wholeTree,
+                                  onTap: () =>
+                                      _treeKey.currentState?.showWholeTree(),
+                                ),
+                                const SizedBox(height: 8),
+                                _RoundButton(
+                                  icon: Icons.add,
+                                  tooltip: l.zoomIn,
+                                  onTap: () =>
+                                      _treeKey.currentState?.zoom(1.25),
+                                ),
+                                const SizedBox(height: 8),
+                                _RoundButton(
+                                  icon: Icons.remove,
+                                  tooltip: l.zoomOut,
+                                  onTap: () => _treeKey.currentState?.zoom(0.8),
+                                ),
+                                const SizedBox(height: 8),
+                                _RoundButton(
+                                  icon: Icons.my_location,
+                                  tooltip: l.recenter,
+                                  onTap: () =>
+                                      _treeKey.currentState?.recenter(),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
                               _RoundButton(
-                                icon: Icons.zoom_out_map,
-                                tooltip: l.wholeTree,
+                                icon: toolsOpen
+                                    ? Icons.close
+                                    : Icons.zoom_in_map,
+                                tooltip: toolsOpen ? l.hideTools : l.showTools,
                                 onTap: () =>
-                                    _treeKey.currentState?.showWholeTree(),
-                              ),
-                              const SizedBox(height: 8),
-                              _RoundButton(
-                                icon: Icons.add,
-                                tooltip: l.zoomIn,
-                                onTap: () => _treeKey.currentState?.zoom(1.25),
-                              ),
-                              const SizedBox(height: 8),
-                              _RoundButton(
-                                icon: Icons.remove,
-                                tooltip: l.zoomOut,
-                                onTap: () => _treeKey.currentState?.zoom(0.8),
-                              ),
-                              const SizedBox(height: 8),
-                              _RoundButton(
-                                icon: Icons.my_location,
-                                tooltip: l.recenter,
-                                onTap: () => _treeKey.currentState?.recenter(),
+                                    setState(() => _toolsOpen = !toolsOpen),
                               ),
                             ],
                           ),
@@ -560,6 +604,16 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
         floatingActionButton: store.data.isEmpty || !store.canEdit
             ? null
+            // A small round button on phones so it covers less of the tree.
+            : narrow
+            ? FloatingActionButton(
+                tooltip: l.addPerson,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PersonEditScreen()),
+                ),
+                child: const Icon(Icons.person_add),
+              )
             : FloatingActionButton.extended(
                 onPressed: () => Navigator.push(
                   context,
@@ -629,10 +683,15 @@ class _RoundButton extends StatelessWidget {
     required this.onTap,
   });
 
+  // Semi-transparent so the tree shows through.
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
     tooltip: tooltip,
     onPressed: onTap,
+    style: IconButton.styleFrom(
+      backgroundColor: Theme.of(context).colorScheme.secondaryContainer
+          .withValues(alpha: 0.55),
+    ),
     icon: Icon(icon),
   );
 }

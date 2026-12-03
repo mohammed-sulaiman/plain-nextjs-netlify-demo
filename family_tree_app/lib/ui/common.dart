@@ -63,6 +63,21 @@ String branchLabel(AppLocalizations l, FamilyBranch b) => switch (b) {
       FamilyBranch.other => l.branchOther,
     };
 
+/// Background of people who joined the family by marriage: its own light
+/// colours (orange for women, grey-blue for men), distinct from the family's
+/// pink and blue.
+Color marriedInBackground(BuildContext context, Gender g) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  switch (g) {
+    case Gender.female:
+      return dark ? const Color(0xFF4A3524) : const Color(0xFFFFE9D2);
+    case Gender.male:
+      return dark ? const Color(0xFF2E3A42) : const Color(0xFFE6EDF2);
+    case Gender.unknown:
+      return dark ? const Color(0xFF3A3A3A) : const Color(0xFFF0F0F0);
+  }
+}
+
 Color genderColor(BuildContext context, Gender g) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   switch (g) {
