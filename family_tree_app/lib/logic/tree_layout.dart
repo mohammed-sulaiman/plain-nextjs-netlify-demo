@@ -99,7 +99,12 @@ class TreeLayoutEngine {
   final FamilyData data;
   final TreeScope scope;
   final Size cardSize;
+  /// Gap between siblings (single people with the same parents).
   final double unitGap;
+
+  /// Gap next to a couple, and between people from different families, so
+  /// each small family reads as a group within its row.
+  final double familyGap;
   final double spouseGap;
   final double rowGap;
   final double margin;
@@ -109,6 +114,7 @@ class TreeLayoutEngine {
     this.scope = const TreeScope(),
     this.cardSize = const Size(150, 120),
     this.unitGap = 48,
+    this.familyGap = 48,
     this.spouseGap = 24,
     this.rowGap = 90,
     this.margin = 60,
@@ -234,15 +240,31 @@ class TreeLayoutEngine {
         (u.members.length - 1) * spouseGap;
     double centerOf(String id) => positionsX[id]! + cardSize.width / 2;
 
+    // Gap between two neighbouring units of a row.
+    Set<String> parentsOfUnit(_Unit u) => {
+          for (final m in u.members)
+            if (!spouseOnly.contains(m)) ...data.parentsOf(m),
+        };
+    double gapBetween(_Unit? a, _Unit b) {
+      if (a == null) return 0;
+      if (a.members.length > 1 || b.members.length > 1) return familyGap;
+      final pa = parentsOfUnit(a), pb = parentsOfUnit(b);
+      final siblings = pa.isNotEmpty && pa.intersection(pb).isNotEmpty;
+      return siblings ? unitGap : familyGap;
+    }
+
     void place(List<_Unit> units) {
       units.sort((a, b) => a.desired.compareTo(b.desired));
       var cursor = -double.infinity;
+      _Unit? prev;
       for (final u in units) {
         final w = unitWidth(u);
+        if (prev != null) cursor += gapBetween(prev, u);
         final want =
             u.desired.isFinite ? u.desired - w / 2 : (cursor.isFinite ? cursor : 0);
         u.x = math.max(cursor, want).toDouble();
-        cursor = u.x + w + unitGap;
+        cursor = u.x + w;
+        prev = u;
       }
       // Shift the row so that, on average, units sit where they want to be.
       final finite = units.where((u) => u.desired.isFinite).toList();
@@ -266,12 +288,15 @@ class TreeLayoutEngine {
     // Focus row: birth order.
     final row0 = rows[0] ?? [];
     var cursor0 = 0.0;
+    _Unit? prev0;
     for (final u in row0) {
+      cursor0 += gapBetween(prev0, u);
+      prev0 = u;
       u.x = cursor0;
       for (var i = 0; i < u.members.length; i++) {
         positionsX[u.members[i]] = u.x + i * (cardSize.width + spouseGap);
       }
-      cursor0 += unitWidth(u) + unitGap;
+      cursor0 += unitWidth(u);
       u.desired = u.x + unitWidth(u) / 2;
     }
 

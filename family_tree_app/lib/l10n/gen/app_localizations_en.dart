@@ -747,10 +747,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The label at the top of each card says how that person is related to the focus person.';
 
   @override
-  String get guideFocus =>
-      'The card with the thick green frame is the focus person. Generations above are ancestors, below are descendants.';
-
-  @override
   String get guideMarriage => 'A line with a heart joins a married couple.';
 
   @override
@@ -799,10 +795,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drag to move around, or use the scroll bars at the sides. Use + and − to zoom.';
 
   @override
-  String get guideMarriedIn =>
-      'People who joined the family by marriage (husbands and wives) have a light orange frame and lighter colours, so the family line stands out.';
-
-  @override
   String get previousFocus => 'Back to previous person';
 
   @override
@@ -810,6 +802,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tapFocusHint => 'Tap the focus card for details';
+
+  @override
+  String get guideMarriedIn =>
+      'People who joined the family by marriage (husbands and wives) are drawn in lighter colours, without a frame.';
+
+  @override
+  String get guideFocus =>
+      'The card with the yellow background and thick green frame is the focus person. Generations above are ancestors, below are descendants.';
+
+  @override
+  String get guideGroupsTitle =>
+      'Frame colours: family groups (seen from the focus)';
+
+  @override
+  String get branchAncestors => 'Parents and grandparents';
+
+  @override
+  String get branchDescendants => 'Children and grandchildren';
+
+  @override
+  String get branchSiblings => 'Siblings and their children';
+
+  @override
+  String get branchPaternal =>
+      'Father’s side: paternal uncles, aunts and cousins';
+
+  @override
+  String get branchMaternal =>
+      'Mother’s side: maternal uncles, aunts and cousins';
+
+  @override
+  String get branchOther => 'Other relatives';
 
   @override
   String ageYears(int n) {

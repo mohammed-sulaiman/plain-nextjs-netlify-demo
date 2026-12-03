@@ -115,6 +115,23 @@ void main() {
         'أحمد bin محمد');
   });
 
+  test('family branches seen from the focus person', () {
+    FamilyBranch b(String a, String c) => branchOf(k.relation(a, c), d);
+    final ahmed = id('أحمد');
+    expect(b(ahmed, ahmed), FamilyBranch.self);
+    expect(b(ahmed, id('محمد')), FamilyBranch.ancestor);
+    expect(b(ahmed, id('خديجة', 'الشامي')), FamilyBranch.ancestor);
+    expect(b(ahmed, id('حسن')), FamilyBranch.ancestor);
+    expect(b(ahmed, id('نور')), FamilyBranch.descendant);
+    expect(b(ahmed, id('مريم')), FamilyBranch.sibling);
+    expect(b(ahmed, id('عمر')), FamilyBranch.paternal); // paternal uncle
+    expect(b(ahmed, id('سالم')), FamilyBranch.paternal); // his son
+    expect(b(ahmed, id('هالة', 'الخطيب')), FamilyBranch.paternal);
+    expect(b(ahmed, id('ليلى', 'النابلسي')), FamilyBranch.other); // wife
+    // From Hala's side, Ahmed is on her mother's side.
+    expect(b(id('هالة', 'الخطيب'), ahmed), FamilyBranch.maternal);
+  });
+
   test('married-in spouses are told apart from the family line', () {
     for (final (name, family) in [
       ('فاطمة', 'العمري'),
@@ -233,6 +250,29 @@ void main() {
       }
       expect(layout.generation[id('نور')], 1);
       expect(layout.generation[id('علي')], -2);
+    });
+
+    test('couples and different families get a wider gap than siblings',
+        () {
+      final layout =
+          TreeLayoutEngine(d, unitGap: 40, familyGap: 110, spouseGap: 44)
+              .layout(id('أحمد'));
+      double gap(String a, String b) {
+        final ra = layout.rectOf(a), rb = layout.rectOf(b);
+        return ra.left < rb.left ? rb.left - ra.right : ra.left - rb.right;
+      }
+
+      // Siblings Khaled and Maryam (both single): sibling gap.
+      expect(gap(id('خالد'), id('مريم')), closeTo(40, 0.5));
+      // Maryam next to the couple Ahmed + Laila: family gap.
+      final m = layout.rectOf(id('مريم'));
+      final couple = [id('أحمد'), id('ليلى', 'النابلسي')]
+          .map(layout.rectOf)
+          .reduce((a, b) => a.expandToInclude(b));
+      final g = m.left < couple.left
+          ? couple.left - m.right
+          : m.left - couple.right;
+      expect(g, greaterThanOrEqualTo(110 - 0.5));
     });
 
     test('RTL mirrors horizontally', () {

@@ -194,13 +194,17 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final cardSize = Size(cardWidth, cardHeightFor(settings.cardFields));
     final layout = TreeLayoutEngine(store.data,
-            scope: settings.scope, cardSize: cardSize, spouseGap: 44)
+            scope: settings.scope,
+            cardSize: cardSize,
+            spouseGap: 44,
+            unitGap: 40,
+            familyGap: 110)
         .layout(focus, rtl: rtl);
     _layout = layout;
     final colors = Theme.of(context).colorScheme;
-    final labels = settings.cardFields.contains(CardField.relation)
-        ? relationLabels(context, store.data, focus, layout.positions.keys)
-        : const <String, String>{};
+    final info =
+        relationInfo(context, store.data, focus, layout.positions.keys);
+    final showLabels = settings.cardFields.contains(CardField.relation);
 
     return LayoutBuilder(builder: (context, constraints) {
       _viewport = constraints.biggest;
@@ -251,7 +255,9 @@ class FamilyTreeViewState extends State<FamilyTreeView>
                             person: store.data[e.key]!,
                             isFocus: e.key == focus,
                             marriedIn: isMarriedIn(store.data, e.key),
-                            relationLabel: labels[e.key],
+                            relationLabel:
+                                showLabels ? info[e.key]?.label : null,
+                            branch: info[e.key]?.branch,
                             onTap: () => widget.onPersonTap(e.key),
                             onLongPress: () =>
                                 widget.onPersonLongPress(e.key),
@@ -370,23 +376,28 @@ class _TreeScrollbars extends StatelessWidget {
   }
 }
 
-/// "Father", "Aunt", … for every visible person, relative to [focus].
-Map<String, String> relationLabels(BuildContext context, FamilyData data,
-    String focus, Iterable<String> ids) {
+/// For every visible person: how they are related to [focus] ("Father",
+/// "Aunt" …) and which part of the family they belong to.
+Map<String, ({String? label, FamilyBranch branch})> relationInfo(
+    BuildContext context, FamilyData data, String focus, Iterable<String> ids) {
   final l = context.l10n;
   final namer = RelationshipNamer.forLocale(
       Localizations.localeOf(context).languageCode);
   final calc = KinshipCalculator(data);
-  final res = <String, String>{};
+  final res = <String, ({String? label, FamilyBranch branch})>{};
   for (final id in ids) {
     if (id == focus) {
-      res[id] = l.focusSelf;
+      res[id] = (label: l.focusSelf, branch: FamilyBranch.self);
       continue;
     }
     final r = calc.relation(focus, id);
-    if (r.type == RelationType.none) continue;
-    // Long descriptions of distant relatives: keep the first part on cards.
-    res[id] = namer.name(r, data).split(' — ').first;
+    res[id] = (
+      // Long descriptions of distant relatives: keep the first part.
+      label: r.type == RelationType.none
+          ? null
+          : namer.name(r, data).split(' — ').first,
+      branch: branchOf(r, data),
+    );
   }
   return res;
 }

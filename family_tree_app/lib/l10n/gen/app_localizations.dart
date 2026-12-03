@@ -1526,12 +1526,6 @@ abstract class AppLocalizations {
   /// **'The label at the top of each card says how that person is related to the focus person.'**
   String get guidePill;
 
-  /// No description provided for @guideFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'The card with the thick green frame is the focus person. Generations above are ancestors, below are descendants.'**
-  String get guideFocus;
-
   /// No description provided for @guideMarriage.
   ///
   /// In en, this message translates to:
@@ -1610,12 +1604,6 @@ abstract class AppLocalizations {
   /// **'Drag to move around, or use the scroll bars at the sides. Use + and − to zoom.'**
   String get guidePan;
 
-  /// No description provided for @guideMarriedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'People who joined the family by marriage (husbands and wives) have a light orange frame and lighter colours, so the family line stands out.'**
-  String get guideMarriedIn;
-
   /// No description provided for @previousFocus.
   ///
   /// In en, this message translates to:
@@ -1633,6 +1621,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the focus card for details'**
   String get tapFocusHint;
+
+  /// No description provided for @guideMarriedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'People who joined the family by marriage (husbands and wives) are drawn in lighter colours, without a frame.'**
+  String get guideMarriedIn;
+
+  /// No description provided for @guideFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'The card with the yellow background and thick green frame is the focus person. Generations above are ancestors, below are descendants.'**
+  String get guideFocus;
+
+  /// No description provided for @guideGroupsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame colours: family groups (seen from the focus)'**
+  String get guideGroupsTitle;
+
+  /// No description provided for @branchAncestors.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents and grandparents'**
+  String get branchAncestors;
+
+  /// No description provided for @branchDescendants.
+  ///
+  /// In en, this message translates to:
+  /// **'Children and grandchildren'**
+  String get branchDescendants;
+
+  /// No description provided for @branchSiblings.
+  ///
+  /// In en, this message translates to:
+  /// **'Siblings and their children'**
+  String get branchSiblings;
+
+  /// No description provided for @branchPaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Father’s side: paternal uncles, aunts and cousins'**
+  String get branchPaternal;
+
+  /// No description provided for @branchMaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother’s side: maternal uncles, aunts and cousins'**
+  String get branchMaternal;
+
+  /// No description provided for @branchOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other relatives'**
+  String get branchOther;
 
   /// No description provided for @ageYears.
   ///

@@ -742,10 +742,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get guidePill => 'الكلمة أعلى كل بطاقة توضّح صلة هذا الشخص بالمحور.';
 
   @override
-  String get guideFocus =>
-      'البطاقة ذات الإطار الأخضر العريض هي المحور. الأجيال أعلاه هم الآباء والأجداد، وأسفله الأبناء والأحفاد.';
-
-  @override
   String get guideMarriage => 'الخط الذي يتوسطه قلب يربط بين زوجين.';
 
   @override
@@ -793,10 +789,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'اسحب للتنقل، أو استخدم أشرطة التمرير على الجوانب. واستخدم + و − للتكبير والتصغير.';
 
   @override
-  String get guideMarriedIn =>
-      'من انضم إلى العائلة بالزواج (الأزواج والزوجات) يظهر بإطار برتقالي فاتح وألوان أفتح، لتبرز عائلة النسب.';
-
-  @override
   String get previousFocus => 'الرجوع إلى الشخص السابق';
 
   @override
@@ -804,6 +796,36 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tapFocusHint => 'اضغط على المحور لعرض التفاصيل';
+
+  @override
+  String get guideMarriedIn =>
+      'من انضم إلى العائلة بالزواج (الأزواج والزوجات) يظهر بألوان فاتحة وبلا إطار.';
+
+  @override
+  String get guideFocus =>
+      'البطاقة ذات الخلفية الصفراء والإطار الأخضر العريض هي المحور. الأجيال أعلاه هم الآباء والأجداد، وأسفله الأبناء والأحفاد.';
+
+  @override
+  String get guideGroupsTitle =>
+      'ألوان الإطار: مجموعات العائلة (بالنسبة للمحور)';
+
+  @override
+  String get branchAncestors => 'الوالدان والأجداد';
+
+  @override
+  String get branchDescendants => 'الأبناء والأحفاد';
+
+  @override
+  String get branchSiblings => 'الإخوة والأخوات وأبناؤهم';
+
+  @override
+  String get branchPaternal => 'جهة الأب: الأعمام والعمات وأبناؤهم';
+
+  @override
+  String get branchMaternal => 'جهة الأم: الأخوال والخالات وأبناؤهم';
+
+  @override
+  String get branchOther => 'أقارب آخرون';
 
   @override
   String ageYears(int n) {
