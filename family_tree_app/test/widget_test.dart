@@ -292,4 +292,41 @@ void main() {
     expect(store.data.persons, isEmpty);
     expect(find.text('ابدأ شجرة عائلتك'), findsOneWidget);
   });
+
+  testWidgets('extra focus people show their families in one tree',
+      (tester) async {
+    final store = await pumpApp(tester, sample: true);
+    final ahmed =
+        store.data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
+    store.setFocus(ahmed.id, remember: false);
+    await tester.pumpAndSettle();
+    expect(find.text('سالم الحسني'), findsNothing);
+
+    // + next to the focus bar -> pick Salem (a cousin).
+    await tester.tap(find.byTooltip('إضافة محور آخر'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'سالم');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سالم الحسني').last);
+    await tester.pumpAndSettle();
+
+    final salem =
+        store.data.persons.values.firstWhere((p) => p.givenName == 'سالم');
+    expect(store.extraFocus, {salem.id});
+    expect(store.focusId, ahmed.id, reason: 'the main focus stays');
+    expect(find.text('محور إضافي واحد'), findsOneWidget);
+    // Salem and his parents are now in the tree, labelled relative to Ahmed.
+    expect(find.text('سالم الحسني'), findsOneWidget);
+    expect(find.text('عمر الحسني'), findsOneWidget);
+    expect(find.text('ابن العم'), findsOneWidget);
+    final card = tester.widget<PersonCard>(find.ancestor(
+        of: find.text('سالم الحسني'), matching: find.byType(PersonCard)));
+    expect(card.isExtraFocus, isTrue);
+
+    // Removing the extra focus people returns to the single-focus tree.
+    await tester.tap(find.byTooltip('إزالة المحاور الإضافية'));
+    await tester.pumpAndSettle();
+    expect(store.extraFocus, isEmpty);
+    expect(find.text('سالم الحسني'), findsNothing);
+  });
 }

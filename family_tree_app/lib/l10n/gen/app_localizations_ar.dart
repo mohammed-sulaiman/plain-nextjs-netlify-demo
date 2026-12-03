@@ -854,6 +854,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hideTools => 'إخفاء أزرار التكبير';
 
   @override
+  String get addFocus => 'إضافة محور آخر';
+
+  @override
+  String get addAsExtraFocus => 'إضافة كمحور إضافي';
+
+  @override
+  String get addAsExtraFocusHint => 'لعرض عائلته أيضاً في الشجرة';
+
+  @override
+  String get removeExtraFocus => 'إزالة من المحاور الإضافية';
+
+  @override
+  String get clearExtraFocus => 'إزالة المحاور الإضافية';
+
+  @override
+  String get guideExtraFocus =>
+      'لعرض عدة عائلات معاً، اضغط الزر المجاور لشريط المحور (أو اضغط مطولاً على شخص) وأضف محاور أخرى. تعرض الشجرة حينها الجميع حول كل المحاور، وتبقى الصلات بالنسبة للمحور الرئيسي.';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -1063,5 +1082,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String startNewTreeConfirm(int count) {
     return 'حذف جميع الأشخاص ($count) في هذه الشجرة والبدء من جديد؟ لا يمكن التراجع عن ذلك. صدّر ملف GEDCOM أولاً إن أردت نسخة.';
+  }
+
+  @override
+  String extraFocusCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count محوراً إضافياً',
+      few: '$count محاور إضافية',
+      two: 'محوران إضافيان',
+      one: 'محور إضافي واحد',
+    );
+    return '$_temp0';
   }
 }

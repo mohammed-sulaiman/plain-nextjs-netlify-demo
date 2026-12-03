@@ -1724,6 +1724,42 @@ abstract class AppLocalizations {
   /// **'Hide zoom buttons'**
   String get hideTools;
 
+  /// No description provided for @addFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another focus person'**
+  String get addFocus;
+
+  /// No description provided for @addAsExtraFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as another focus'**
+  String get addAsExtraFocus;
+
+  /// No description provided for @addAsExtraFocusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show their family in the tree too'**
+  String get addAsExtraFocusHint;
+
+  /// No description provided for @removeExtraFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from focus people'**
+  String get removeExtraFocus;
+
+  /// No description provided for @clearExtraFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the extra focus people'**
+  String get clearExtraFocus;
+
+  /// No description provided for @guideExtraFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'To see several families together, press the button next to the focus bar (or long-press a person) and add more focus people. The tree then shows everyone around all of them; labels stay relative to the main focus.'**
+  String get guideExtraFocus;
+
   /// No description provided for @ageYears.
   ///
   /// In en, this message translates to:
@@ -1915,6 +1951,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete all {count} people in this tree and start empty? This cannot be undone. Export a GEDCOM file first if you want a copy.'**
   String startNewTreeConfirm(int count);
+
+  /// No description provided for @extraFocusCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more focus} other{{count} more focuses}}'**
+  String extraFocusCount(int count);
 }
 
 class _AppLocalizationsDelegate

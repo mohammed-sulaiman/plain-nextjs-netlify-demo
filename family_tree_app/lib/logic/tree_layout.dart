@@ -25,30 +25,29 @@ class TreeScope {
     bool? showSiblings,
     bool? showUnclesAunts,
     bool? showSpouses,
-  }) =>
-      TreeScope(
-        ancestorDepth: ancestorDepth ?? this.ancestorDepth,
-        descendantDepth: descendantDepth ?? this.descendantDepth,
-        showSiblings: showSiblings ?? this.showSiblings,
-        showUnclesAunts: showUnclesAunts ?? this.showUnclesAunts,
-        showSpouses: showSpouses ?? this.showSpouses,
-      );
+  }) => TreeScope(
+    ancestorDepth: ancestorDepth ?? this.ancestorDepth,
+    descendantDepth: descendantDepth ?? this.descendantDepth,
+    showSiblings: showSiblings ?? this.showSiblings,
+    showUnclesAunts: showUnclesAunts ?? this.showUnclesAunts,
+    showSpouses: showSpouses ?? this.showSpouses,
+  );
 
   Map<String, dynamic> toJson() => {
-        'ancestorDepth': ancestorDepth,
-        'descendantDepth': descendantDepth,
-        'showSiblings': showSiblings,
-        'showUnclesAunts': showUnclesAunts,
-        'showSpouses': showSpouses,
-      };
+    'ancestorDepth': ancestorDepth,
+    'descendantDepth': descendantDepth,
+    'showSiblings': showSiblings,
+    'showUnclesAunts': showUnclesAunts,
+    'showSpouses': showSpouses,
+  };
 
   factory TreeScope.fromJson(Map<String, dynamic> j) => TreeScope(
-        ancestorDepth: j['ancestorDepth'] as int? ?? 3,
-        descendantDepth: j['descendantDepth'] as int? ?? 3,
-        showSiblings: j['showSiblings'] as bool? ?? true,
-        showUnclesAunts: j['showUnclesAunts'] as bool? ?? false,
-        showSpouses: j['showSpouses'] as bool? ?? true,
-      );
+    ancestorDepth: j['ancestorDepth'] as int? ?? 3,
+    descendantDepth: j['descendantDepth'] as int? ?? 3,
+    showSiblings: j['showSiblings'] as bool? ?? true,
+    showUnclesAunts: j['showUnclesAunts'] as bool? ?? false,
+    showSpouses: j['showSpouses'] as bool? ?? true,
+  );
 }
 
 class SpouseEdge {
@@ -99,6 +98,7 @@ class TreeLayoutEngine {
   final FamilyData data;
   final TreeScope scope;
   final Size cardSize;
+
   /// Gap between siblings (single people with the same parents).
   final double unitGap;
 
@@ -120,19 +120,11 @@ class TreeLayoutEngine {
     this.margin = 60,
   });
 
-  TreeLayout layout(String focusId, {bool rtl = false}) {
-    final gen = <String, int>{};
-    final spouseOnly = <String>{};
-    if (data[focusId] == null) {
-      return TreeLayout(
-          positions: const {},
-          generation: const {},
-          size: Size.zero,
-          cardSize: cardSize,
-          spouseEdges: const [],
-          familyEdges: const []);
-    }
-    gen[focusId] = 0;
+  /// People shown around one focus person, with generations relative to
+  /// them (0 = their row, negative = above). [spouseOnly] collects people
+  /// shown only as someone's spouse.
+  Map<String, int> _around(String focusId, Set<String> spouseOnly) {
+    final gen = <String, int>{focusId: 0};
 
     // Ancestors.
     var frontier = [focusId];
@@ -190,6 +182,73 @@ class TreeLayoutEngine {
         }
       }
     }
+    return gen;
+  }
+
+  /// Generation of everyone connected to [root] (parents −1, children +1,
+  /// spouses 0), used to line up the trees of several focus people.
+  Map<String, int> _generationsFrom(String root) {
+    final gen = <String, int>{root: 0};
+    final queue = [root];
+    while (queue.isNotEmpty) {
+      final x = queue.removeAt(0);
+      final g = gen[x]!;
+      void visit(String y, int gy) {
+        if (gen.containsKey(y)) return;
+        gen[y] = gy;
+        queue.add(y);
+      }
+
+      for (final p in data.parentsOf(x)) {
+        visit(p, g - 1);
+      }
+      for (final c in data.childrenOf(x)) {
+        visit(c, g + 1);
+      }
+      for (final s in data.spousesOf(x)) {
+        visit(s, g);
+      }
+    }
+    return gen;
+  }
+
+  /// Lays out the family around [focusId]; with [extraFocus], the combined
+  /// tree around all of them (generations aligned to [focusId]).
+  TreeLayout layout(
+    String focusId, {
+    bool rtl = false,
+    Set<String> extraFocus = const {},
+  }) {
+    final spouseOnly = <String>{};
+    if (data[focusId] == null) {
+      return TreeLayout(
+        positions: const {},
+        generation: const {},
+        size: Size.zero,
+        cardSize: cardSize,
+        spouseEdges: const [],
+        familyEdges: const [],
+      );
+    }
+    final gen = _around(focusId, spouseOnly);
+    final extras = extraFocus
+        .where((f) => f != focusId && data[f] != null)
+        .toList();
+    if (extras.isNotEmpty) {
+      final global = _generationsFrom(focusId);
+      for (final f in extras) {
+        final local = <String>{};
+        final around = _around(f, local);
+        // Not connected to the main focus: keep its own rows.
+        final offset = global[f] ?? 0;
+        for (final e in around.entries) {
+          if (gen.containsKey(e.key)) continue;
+          gen[e.key] = global[e.key] ?? (e.value + offset);
+          if (local.contains(e.key)) spouseOnly.add(e.key);
+        }
+      }
+    }
+    final multi = extras.isNotEmpty;
 
     // Build rows of units (a person with their visible spouses).
     final rows = <int, List<_Unit>>{};
@@ -201,8 +260,11 @@ class TreeLayoutEngine {
     for (final entry in rowMembers.entries) {
       final ids = entry.value..sort(data.compareByBirth);
       // Blood-line members first so they become the core of their unit.
-      ids.sort((a, b) => (spouseOnly.contains(a) ? 1 : 0)
-          .compareTo(spouseOnly.contains(b) ? 1 : 0));
+      ids.sort(
+        (a, b) => (spouseOnly.contains(a) ? 1 : 0).compareTo(
+          spouseOnly.contains(b) ? 1 : 0,
+        ),
+      );
       final units = <_Unit>[];
       for (final id in ids) {
         if (assigned.contains(id)) continue;
@@ -236,15 +298,14 @@ class TreeLayoutEngine {
 
     final positionsX = <String, double>{};
     double unitWidth(_Unit u) =>
-        u.members.length * cardSize.width +
-        (u.members.length - 1) * spouseGap;
+        u.members.length * cardSize.width + (u.members.length - 1) * spouseGap;
     double centerOf(String id) => positionsX[id]! + cardSize.width / 2;
 
     // Gap between two neighbouring units of a row.
     Set<String> parentsOfUnit(_Unit u) => {
-          for (final m in u.members)
-            if (!spouseOnly.contains(m)) ...data.parentsOf(m),
-        };
+      for (final m in u.members)
+        if (!spouseOnly.contains(m)) ...data.parentsOf(m),
+    };
     double gapBetween(_Unit? a, _Unit b) {
       if (a == null) return 0;
       if (a.members.length > 1 || b.members.length > 1) return familyGap;
@@ -260,8 +321,9 @@ class TreeLayoutEngine {
       for (final u in units) {
         final w = unitWidth(u);
         if (prev != null) cursor += gapBetween(prev, u);
-        final want =
-            u.desired.isFinite ? u.desired - w / 2 : (cursor.isFinite ? cursor : 0);
+        final want = u.desired.isFinite
+            ? u.desired - w / 2
+            : (cursor.isFinite ? cursor : 0);
         u.x = math.max(cursor, want).toDouble();
         cursor = u.x + w;
         prev = u;
@@ -269,7 +331,8 @@ class TreeLayoutEngine {
       // Shift the row so that, on average, units sit where they want to be.
       final finite = units.where((u) => u.desired.isFinite).toList();
       if (finite.isNotEmpty) {
-        final avg = finite
+        final avg =
+            finite
                 .map((u) => u.desired - (u.x + unitWidth(u) / 2))
                 .reduce((a, b) => a + b) /
             finite.length;
@@ -279,14 +342,39 @@ class TreeLayoutEngine {
       }
       for (final u in units) {
         for (var i = 0; i < u.members.length; i++) {
-          positionsX[u.members[i]] =
-              u.x + i * (cardSize.width + spouseGap);
+          positionsX[u.members[i]] = u.x + i * (cardSize.width + spouseGap);
         }
       }
     }
 
-    // Focus row: birth order.
+    // Focus row: birth order. With several focus people, people from the
+    // same branch sit together: sort by their line of ancestors first.
     final row0 = rows[0] ?? [];
+    if (multi) {
+      String lineKey(_Unit u) {
+        final core = u.members.firstWhere(
+          (m) => !spouseOnly.contains(m),
+          orElse: () => u.members.first,
+        );
+        final line = <String>[];
+        var x = core;
+        for (var i = 0; i < 12; i++) {
+          final parents = data.parentsOf(x, kinds: {ParentKind.biological});
+          if (parents.isEmpty) break;
+          x = data.fatherOf(x) ?? parents.first;
+          line.insert(0, x);
+        }
+        return line.join('/');
+      }
+
+      final keys = {for (final u in row0) u: lineKey(u)};
+      row0.sort((a, b) {
+        final c = keys[a]!.compareTo(keys[b]!);
+        return c != 0
+            ? c
+            : data.compareByBirth(a.members.first, b.members.first);
+      });
+    }
     var cursor0 = 0.0;
     _Unit? prev0;
     for (final u in row0) {
@@ -340,10 +428,12 @@ class TreeLayoutEngine {
       for (final u in units.where((u) => !u.desired.isFinite)) {
         for (final m in u.members) {
           final sibs = data.siblingsOf(m);
-          final sibUnit = units.where((o) =>
-              o.desired.isFinite && o.members.any(sibs.contains));
+          final sibUnit = units.where(
+            (o) => o.desired.isFinite && o.members.any(sibs.contains),
+          );
           if (sibUnit.isNotEmpty) {
-            final older = data.compareByBirth(m, sibUnit.first.members.first) < 0;
+            final older =
+                data.compareByBirth(m, sibUnit.first.members.first) < 0;
             u.desired = sibUnit.first.desired + (older ? -0.5 : 0.5);
             break;
           }

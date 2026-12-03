@@ -283,6 +283,52 @@ void main() {
       expect(g, greaterThanOrEqualTo(110 - 0.5));
     });
 
+    test('several focus people: combined tree with aligned generations', () {
+      final ahmed = id('أحمد'), salem = id('سالم'), hala = id('هالة', 'الخطيب');
+      final layout = TreeLayoutEngine(d).layout(ahmed, extraFocus: {salem, hala});
+      final g = layout.generation;
+      // Each focus person and their own family are in the tree.
+      for (final who in [
+        ahmed, salem, hala,
+        id('عمر'), id('نورة', 'القحطاني'), // Salem's parents
+        id('سارة'), id('يوسف', 'الخطيب'), // Hala's parents
+        id('محمد'), id('علي'),
+      ]) {
+        expect(layout.positions.containsKey(who), isTrue);
+      }
+      // Cousins share the main focus's row; uncles are one row up.
+      expect(g[salem], 0);
+      expect(g[hala], 0);
+      expect(g[id('عمر')], -1);
+      expect(g[id('علي')], -2);
+      // No overlaps, and every parent sits above their child.
+      final rects = layout.positions.keys.map(layout.rectOf).toList();
+      for (var i = 0; i < rects.length; i++) {
+        for (var j = i + 1; j < rects.length; j++) {
+          expect(rects[i].overlaps(rects[j]), isFalse);
+        }
+      }
+      for (final e in layout.familyEdges) {
+        for (final p in e.parents) {
+          expect(layout.positions[p]!.dy, lessThan(layout.positions[e.child]!.dy));
+        }
+      }
+      // A single focus shows fewer people than the combined tree.
+      final single = TreeLayoutEngine(d).layout(ahmed);
+      expect(single.positions.containsKey(salem), isFalse);
+      expect(layout.positions.length, greaterThan(single.positions.length));
+    });
+
+    test('an extra focus with no connection still appears', () {
+      final data = sampleFamily();
+      data.persons['x'] = const Person(id: 'x', givenName: 'X');
+      final ahmed = data.persons.values
+          .lastWhere((p) => p.givenName == 'أحمد');
+      final layout = TreeLayoutEngine(data).layout(ahmed.id, extraFocus: {'x'});
+      expect(layout.positions.containsKey('x'), isTrue);
+      expect(layout.generation['x'], 0);
+    });
+
     test('RTL mirrors horizontally', () {
       final ltr = TreeLayoutEngine(d).layout(id('أحمد'));
       final rtl = TreeLayoutEngine(d).layout(id('أحمد'), rtl: true);

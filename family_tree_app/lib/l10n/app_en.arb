@@ -271,6 +271,12 @@
   "guideMarriedIn": "People who joined the family by marriage have their own light colours (orange for women, grey-blue for men) and no frame.",
   "showTools": "Show zoom buttons",
   "hideTools": "Hide zoom buttons",
+  "addFocus": "Add another focus person",
+  "addAsExtraFocus": "Add as another focus",
+  "addAsExtraFocusHint": "Show their family in the tree too",
+  "removeExtraFocus": "Remove from focus people",
+  "clearExtraFocus": "Remove the extra focus people",
+  "guideExtraFocus": "To see several families together, press the button next to the focus bar (or long-press a person) and add more focus people. The tree then shows everyone around all of them; labels stay relative to the main focus.",
   "ageYears": "{n, plural, =0{under 1 year} =1{1 year} other{{n} years}}",
   "@ageYears": {
     "placeholders": {
@@ -536,6 +542,14 @@
   },
   "startNewTreeConfirm": "Delete all {count} people in this tree and start empty? This cannot be undone. Export a GEDCOM file first if you want a copy.",
   "@startNewTreeConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extraFocusCount": "{count, plural, =1{1 more focus} other{{count} more focuses}}",
+  "@extraFocusCount": {
     "placeholders": {
       "count": {
         "type": "int"

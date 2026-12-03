@@ -862,6 +862,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideTools => 'Hide zoom buttons';
 
   @override
+  String get addFocus => 'Add another focus person';
+
+  @override
+  String get addAsExtraFocus => 'Add as another focus';
+
+  @override
+  String get addAsExtraFocusHint => 'Show their family in the tree too';
+
+  @override
+  String get removeExtraFocus => 'Remove from focus people';
+
+  @override
+  String get clearExtraFocus => 'Remove the extra focus people';
+
+  @override
+  String get guideExtraFocus =>
+      'To see several families together, press the button next to the focus bar (or long-press a person) and add more focus people. The tree then shows everyone around all of them; labels stay relative to the main focus.';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -1057,5 +1076,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String startNewTreeConfirm(int count) {
     return 'Delete all $count people in this tree and start empty? This cannot be undone. Export a GEDCOM file first if you want a copy.';
+  }
+
+  @override
+  String extraFocusCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more focuses',
+      one: '1 more focus',
+    );
+    return '$_temp0';
   }
 }

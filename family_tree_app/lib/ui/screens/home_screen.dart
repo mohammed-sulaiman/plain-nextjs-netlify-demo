@@ -109,6 +109,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   store.setFocus(id);
                 },
               ),
+              if (id != store.focusId)
+                store.extraFocus.contains(id)
+                    ? ListTile(
+                        leading: const Icon(Icons.push_pin_outlined),
+                        title: Text(l.removeExtraFocus),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          store.removeExtraFocus(id);
+                        },
+                      )
+                    : ListTile(
+                        leading: const Icon(Icons.push_pin),
+                        title: Text(l.addAsExtraFocus),
+                        subtitle: Text(l.addAsExtraFocusHint),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          store.addExtraFocus(id);
+                        },
+                      ),
               ListTile(
                 leading: const Icon(Icons.badge_outlined),
                 title: Text(l.viewDetails),
@@ -531,9 +550,58 @@ class _HomeScreenState extends State<HomeScreen> {
                           PositionedDirectional(
                             start: 12,
                             top: 12,
-                            child: _FocusChip(
-                              person: focus,
-                              onTap: () => _openDetails(focus.id),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _FocusChip(
+                                      person: focus,
+                                      onTap: () => _openDetails(focus.id),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    // Add more focus people: the tree then
+                                    // shows all their families together.
+                                    IconButton.filledTonal(
+                                      tooltip: l.addFocus,
+                                      icon: const Icon(Icons.add_location_alt),
+                                      onPressed: () async {
+                                        final id = await pickPerson(
+                                          context,
+                                          title: l.addFocus,
+                                          exclude: {
+                                            focus.id,
+                                            ...store.extraFocus,
+                                          },
+                                        );
+                                        if (id != null) {
+                                          store.addExtraFocus(id);
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                                if (store.extraFocus.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  InputChip(
+                                    avatar: const Icon(
+                                      Icons.push_pin,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      l.extraFocusCount(
+                                        store.extraFocus.length,
+                                      ),
+                                    ),
+                                    deleteButtonTooltipMessage:
+                                        l.clearExtraFocus,
+                                    onDeleted: store.clearExtraFocus,
+                                    onPressed: () =>
+                                        _treeKey.currentState?.showWholeTree(),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         PositionedDirectional(

@@ -63,6 +63,7 @@ class TreeStore extends ChangeNotifier {
     }
     try {
       data = await _repo.load();
+      extraFocus.removeWhere((id) => !data.persons.containsKey(id));
       if (focusId == null || data[focusId!] == null) {
         focusId = data.persons.keys.isEmpty ? null : data.persons.keys.first;
       }
@@ -95,6 +96,7 @@ class TreeStore extends ChangeNotifier {
     _repo = repo;
     focusId = null;
     _focusHistory.clear();
+    extraFocus.clear();
     data = FamilyData();
     await load();
   }
@@ -105,6 +107,25 @@ class TreeStore extends ChangeNotifier {
     _reloadDebounce?.cancel();
     _repo.dispose();
     super.dispose();
+  }
+
+  /// Additional focus people: the tree shows the combined family around
+  /// the main focus and all of them.
+  final Set<String> extraFocus = {};
+
+  void addExtraFocus(String id) {
+    if (id == focusId || !data.persons.containsKey(id)) return;
+    if (extraFocus.add(id)) notifyListeners();
+  }
+
+  void removeExtraFocus(String id) {
+    if (extraFocus.remove(id)) notifyListeners();
+  }
+
+  void clearExtraFocus() {
+    if (extraFocus.isEmpty) return;
+    extraFocus.clear();
+    notifyListeners();
   }
 
   /// Previous focus persons, most recent last, for the back button.
@@ -122,6 +143,8 @@ class TreeStore extends ChangeNotifier {
       if (_focusHistory.length > 50) _focusHistory.removeAt(0);
     }
     focusId = id;
+    // The new main focus is no longer an extra one.
+    extraFocus.remove(id);
     notifyListeners();
   }
 
@@ -290,6 +313,7 @@ class TreeStore extends ChangeNotifier {
   Future<void> replaceAll(FamilyData newData) async {
     _guard();
     _focusHistory.clear();
+    extraFocus.clear();
     data = newData;
     focusId = newData.persons.keys.isEmpty ? null : newData.persons.keys.first;
     await _run(() => _repo.replaceAll(newData));
