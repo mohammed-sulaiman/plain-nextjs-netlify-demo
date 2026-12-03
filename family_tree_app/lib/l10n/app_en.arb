@@ -277,6 +277,9 @@
   "removeExtraFocus": "Remove from focus people",
   "clearExtraFocus": "Remove the extra focus people",
   "guideExtraFocus": "To see several families together, press the button next to the focus bar (or long-press a person) and add more focus people. The tree then shows everyone around all of them; labels stay relative to the main focus.",
+  "treeOnly": "Tree only (hide buttons)",
+  "showControls": "Show buttons",
+  "guideTreeOnly": "The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.",
   "ageYears": "{n, plural, =0{under 1 year} =1{1 year} other{{n} years}}",
   "@ageYears": {
     "placeholders": {

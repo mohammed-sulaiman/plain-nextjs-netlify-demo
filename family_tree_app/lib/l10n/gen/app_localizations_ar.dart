@@ -873,6 +873,16 @@ class AppLocalizationsAr extends AppLocalizations {
       'لعرض عدة عائلات معاً، اضغط الزر المجاور لشريط المحور (أو اضغط مطولاً على شخص) وأضف محاور أخرى. تعرض الشجرة حينها الجميع حول كل المحاور، وتبقى الصلات بالنسبة للمحور الرئيسي.';
 
   @override
+  String get treeOnly => 'الشجرة فقط (إخفاء الأزرار)';
+
+  @override
+  String get showControls => 'إظهار الأزرار';
+
+  @override
+  String get guideTreeOnly =>
+      'زر ملء الشاشة يخفي الشريط العلوي وكل الأزرار لترى الشجرة وحدها، واضغطه مرة أخرى (أو زر الرجوع) لإعادتها.';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

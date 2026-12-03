@@ -11,7 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Phone-sized app with the sample family, focused on Ahmed.
-Future<TreeStore> pumpPhone(WidgetTester tester) async {
+Future<TreeStore> pumpPhone(WidgetTester tester,
+    {Size size = const Size(390, 844)}) async {
   SharedPreferences.setMockInitialValues({});
   final settings = SettingsStore()
     ..locale = const Locale('ar')
@@ -22,7 +23,7 @@ Future<TreeStore> pumpPhone(WidgetTester tester) async {
     await account.init();
     await store.replaceAll(sampleFamily());
   });
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -84,5 +85,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('حاسبة القرابة'), findsOneWidget);
     expect(find.text('خريطة العائلة'), findsOneWidget);
+  });
+
+  testWidgets('pinch with two fingers zooms (and the zoom stays valid)',
+      (tester) async {
+    await pumpPhone(tester);
+    final view = tester.state<FamilyTreeViewState>(find.byType(FamilyTreeView));
+    final before = view.currentScale;
+    final c = tester.getCenter(find.byType(FamilyTreeView));
+    final f1 = await tester.startGesture(c - const Offset(40, 0), pointer: 7);
+    final f2 = await tester.startGesture(c + const Offset(40, 0), pointer: 8);
+    await tester.pump();
+    // Spread the fingers quickly, then lift (a fling with scale velocity).
+    for (var i = 1; i <= 6; i++) {
+      await f1.moveBy(const Offset(-20, 0), timeStamp: Duration(milliseconds: 16 * i));
+      await f2.moveBy(const Offset(20, 0), timeStamp: Duration(milliseconds: 16 * i));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await f1.up();
+    await f2.up();
+    await tester.pumpAndSettle();
+    final after = view.currentScale;
+    expect(after.isFinite, isTrue, reason: 'scale must stay a number');
+    expect(after, greaterThan(before * 1.3));
+    expect(view.currentTranslation.dx.isFinite, isTrue);
+  });
+
+  testWidgets('"tree only" hides the bars and buttons; Back brings them back',
+      (tester) async {
+    await pumpPhone(tester);
+    expect(find.byType(AppBar), findsOneWidget);
+    await tester.tap(find.byTooltip('الشجرة فقط (إخفاء الأزرار)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.textContaining('المحور:'), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('إظهار أزرار التكبير'), findsNothing);
+    expect(find.byTooltip('إظهار الأزرار'), findsOneWidget);
+
+    // The phone's Back button leaves "tree only" first.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.textContaining('المحور:'), findsOneWidget);
+  });
+
+  testWidgets('a phone in landscape gets the compact layout too',
+      (tester) async {
+    await pumpPhone(tester, size: const Size(844, 390));
+    expect(find.byTooltip('عرض الشجرة كاملة'), findsNothing); // tools folded
+    expect(find.byTooltip('حاسبة القرابة'), findsNothing); // in the menu
+    expect(find.text('اضغط على المحور لعرض التفاصيل'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

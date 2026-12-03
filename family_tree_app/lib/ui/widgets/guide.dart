@@ -164,6 +164,7 @@ class _GuideSheet extends StatelessWidget {
                   item(const Icon(Icons.back_hand_outlined), l.guideLongPress),
                   item(const Icon(Icons.add_location_alt), l.guideExtraFocus),
                   item(const Icon(Icons.open_with), l.guidePan),
+                  item(const Icon(Icons.fullscreen), l.guideTreeOnly),
                   item(const Icon(Icons.tune), l.guideOptions),
                   item(const Icon(Icons.diversity_3), l.guideCalculator),
                   const SizedBox(height: 20),
