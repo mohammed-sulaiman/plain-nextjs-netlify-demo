@@ -38,8 +38,10 @@ class FamilyTreeView extends StatefulWidget {
 class FamilyTreeViewState extends State<FamilyTreeView>
     with SingleTickerProviderStateMixin {
   final _controller = TransformationController();
-  late final AnimationController _anim =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
   Animation<Matrix4>? _matrixAnim;
   String? _centeredOn;
   Size _viewport = Size.zero;
@@ -68,8 +70,10 @@ class FamilyTreeViewState extends State<FamilyTreeView>
       _controller.value = target;
       return;
     }
-    _matrixAnim = Matrix4Tween(begin: _controller.value, end: target)
-        .animate(CurvedAnimation(parent: _anim, curve: Curves.easeInOutCubic));
+    _matrixAnim = Matrix4Tween(
+      begin: _controller.value,
+      end: target,
+    ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeInOutCubic));
     _anim.forward(from: 0);
   }
 
@@ -77,20 +81,28 @@ class FamilyTreeViewState extends State<FamilyTreeView>
   void recenter({bool animate = true, bool fit = false}) {
     final layout = _layout;
     final focus = context.read<TreeStore>().focusId;
-    if (layout == null || focus == null || !layout.positions.containsKey(focus)) {
+    if (layout == null ||
+        focus == null ||
+        !layout.positions.containsKey(focus)) {
       return;
     }
     final rect = layout.rectOf(focus);
     // On first show, zoom out so as much of the tree as possible is visible.
-    final fitScale = math.min(_viewport.width / layout.size.width,
-        _viewport.height / layout.size.height);
+    final fitScale = math.min(
+      _viewport.width / layout.size.width,
+      _viewport.height / layout.size.height,
+    );
     final scale = fit
         ? fitScale.clamp(0.55, 1.0)
         : _controller.value.getMaxScaleOnAxis().clamp(0.5, 1.2);
     // Centre the focus person, but never leave the start of the tree cut
     // off (e.g. the top generation above the screen) when there is room.
-    double axis(double viewport, double content, double focusCenter,
-        double factor) {
+    double axis(
+      double viewport,
+      double content,
+      double focusCenter,
+      double factor,
+    ) {
       final w = content * scale;
       if (w <= viewport) return (viewport - w) / 2;
       final t = viewport / factor - focusCenter * scale;
@@ -98,14 +110,16 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     }
 
     _animateTo(
-        Matrix4.identity()
-          ..translateByDouble(
-              axis(_viewport.width, layout.size.width, rect.center.dx, 2),
-              axis(_viewport.height, layout.size.height, rect.center.dy, 2.6),
-              0,
-              1)
-          ..scaleByDouble(scale, scale, scale, 1),
-        animate: animate);
+      Matrix4.identity()
+        ..translateByDouble(
+          axis(_viewport.width, layout.size.width, rect.center.dx, 2),
+          axis(_viewport.height, layout.size.height, rect.center.dy, 2.6),
+          0,
+          1,
+        )
+        ..scaleByDouble(scale, scale, scale, 1),
+      animate: animate,
+    );
   }
 
   /// Zooms out so the whole drawn tree fits on screen.
@@ -113,16 +127,21 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     final layout = _layout;
     if (layout == null || layout.size.isEmpty) return;
     final scale = math
-        .min(_viewport.width / layout.size.width,
-            _viewport.height / layout.size.height)
+        .min(
+          _viewport.width / layout.size.width,
+          _viewport.height / layout.size.height,
+        )
         .clamp(0.15, 1.0);
-    _animateTo(Matrix4.identity()
-      ..translateByDouble(
+    _animateTo(
+      Matrix4.identity()
+        ..translateByDouble(
           (_viewport.width - layout.size.width * scale) / 2,
           math.max(0, (_viewport.height - layout.size.height * scale) / 2),
           0,
-          1)
-      ..scaleByDouble(scale, scale, scale, 1));
+          1,
+        )
+        ..scaleByDouble(scale, scale, scale, 1),
+    );
   }
 
   void zoom(double factor) {
@@ -149,10 +168,11 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     _anim.stop();
     _controller.value = Matrix4.identity()
       ..translateByDouble(
-          clampAxis(t.dx, _viewport.width, layout.size.width),
-          clampAxis(t.dy, _viewport.height, layout.size.height),
-          0,
-          1)
+        clampAxis(t.dx, _viewport.width, layout.size.width),
+        clampAxis(t.dy, _viewport.height, layout.size.height),
+        0,
+        1,
+      )
       ..scaleByDouble(scale, scale, scale, 1);
   }
 
@@ -193,92 +213,109 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     if (focus == null) return const SizedBox.shrink();
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final cardSize = Size(cardWidth, cardHeightFor(settings.cardFields));
-    final layout = TreeLayoutEngine(store.data,
-            scope: settings.scope,
-            cardSize: cardSize,
-            spouseGap: 44,
-            unitGap: 40,
-            familyGap: 110)
-        .layout(focus, rtl: rtl);
+    final layout = TreeLayoutEngine(
+      store.data,
+      scope: settings.scope,
+      cardSize: cardSize,
+      spouseGap: 44,
+      unitGap: 40,
+      familyGap: 110,
+    ).layout(focus, rtl: rtl, extraFocus: store.extraFocus);
     _layout = layout;
     final colors = Theme.of(context).colorScheme;
-    final info =
-        relationInfo(context, store.data, focus, layout.positions.keys);
+    final info = relationInfo(
+      context,
+      store.data,
+      focus,
+      layout.positions.keys,
+    );
     final showLabels = settings.cardFields.contains(CardField.relation);
 
-    return LayoutBuilder(builder: (context, constraints) {
-      _viewport = constraints.biggest;
-      final key = '$focus|${layout.size}';
-      if (_centeredOn != key) {
-        final first = _centeredOn == null;
-        _centeredOn = key;
-        WidgetsBinding.instance
-            .addPostFrameCallback(
-                (_) => mounted ? recenter(animate: !first, fit: first) : null);
-      }
-      return Stack(
-        children: [
-          InteractiveViewer(
-            transformationController: _controller,
-            constrained: false,
-            minScale: 0.15,
-            maxScale: 2.5,
-            boundaryMargin: const EdgeInsets.all(_margin),
-            // The mouse wheel scrolls (see _onPointerSignal) instead of
-            // zooming; pinch-to-zoom is unaffected.
-            scaleFactor: double.infinity,
-            onInteractionStart: (_) => _anim.stop(),
-            child: Listener(
-              onPointerSignal: _onPointerSignal,
-              child: RepaintBoundary(
-                key: widget.captureKey,
-                child: Container(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  width: layout.size.width,
-                  height: layout.size.height,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _EdgePainter(layout, colors,
-                              Theme.of(context).scaffoldBackgroundColor),
-                        ),
-                      ),
-                      for (final e in layout.positions.entries)
-                        Positioned(
-                          key: ValueKey(e.key),
-                          left: e.value.dx,
-                          top: e.value.dy,
-                          width: cardSize.width,
-                          height: cardSize.height,
-                          child: PersonCard(
-                            person: store.data[e.key]!,
-                            isFocus: e.key == focus,
-                            marriedIn: isMarriedIn(store.data, e.key),
-                            relationLabel:
-                                showLabels ? info[e.key]?.label : null,
-                            branch: info[e.key]?.branch,
-                            onTap: () => widget.onPersonTap(e.key),
-                            onLongPress: () =>
-                                widget.onPersonLongPress(e.key),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _viewport = constraints.biggest;
+        final extras = store.extraFocus.toList()..sort();
+        final key = '$focus|${extras.join(',')}|${layout.size}';
+        if (_centeredOn != key) {
+          final first = _centeredOn == null;
+          _centeredOn = key;
+          // With several focus people, show the whole combined tree.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            extras.isEmpty
+                ? recenter(animate: !first, fit: first)
+                : showWholeTree();
+          });
+        }
+        return Stack(
+          children: [
+            InteractiveViewer(
+              transformationController: _controller,
+              constrained: false,
+              minScale: 0.15,
+              maxScale: 2.5,
+              boundaryMargin: const EdgeInsets.all(_margin),
+              // The mouse wheel scrolls (see _onPointerSignal) instead of
+              // zooming; pinch-to-zoom is unaffected.
+              scaleFactor: double.infinity,
+              onInteractionStart: (_) => _anim.stop(),
+              child: Listener(
+                onPointerSignal: _onPointerSignal,
+                child: RepaintBoundary(
+                  key: widget.captureKey,
+                  child: Container(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    width: layout.size.width,
+                    height: layout.size.height,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _EdgePainter(
+                              layout,
+                              colors,
+                              Theme.of(context).scaffoldBackgroundColor,
+                            ),
                           ),
                         ),
-                    ],
+                        for (final e in layout.positions.entries)
+                          Positioned(
+                            key: ValueKey(e.key),
+                            left: e.value.dx,
+                            top: e.value.dy,
+                            width: cardSize.width,
+                            height: cardSize.height,
+                            child: PersonCard(
+                              person: store.data[e.key]!,
+                              isFocus: e.key == focus,
+                              isExtraFocus: store.extraFocus.contains(e.key),
+                              marriedIn: isMarriedIn(store.data, e.key),
+                              relationLabel: showLabels
+                                  ? info[e.key]?.label
+                                  : null,
+                              branch: info[e.key]?.branch,
+                              onTap: () => widget.onPersonTap(e.key),
+                              onLongPress: () =>
+                                  widget.onPersonLongPress(e.key),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          _TreeScrollbars(
-            controller: _controller,
-            contentSize: layout.size,
-            viewport: _viewport,
-            rtl: rtl,
-            onScrollTo: _setTranslation,
-          ),
-        ],
-      );
-    });
+            _TreeScrollbars(
+              controller: _controller,
+              contentSize: layout.size,
+              viewport: _viewport,
+              rtl: rtl,
+              onScrollTo: _setTranslation,
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -315,8 +352,10 @@ class _TreeScrollbars extends StatelessWidget {
 
         // One bar: track length, content length on screen, and offset.
         Widget? bar({required bool vertical}) {
-          final track = (vertical ? viewport.height : viewport.width) -
-              _thickness - _inset * 3;
+          final track =
+              (vertical ? viewport.height : viewport.width) -
+              _thickness -
+              _inset * 3;
           final content =
               (vertical ? contentSize.height : contentSize.width) * scale;
           final view = vertical ? viewport.height : viewport.width;
@@ -328,9 +367,11 @@ class _TreeScrollbars extends StatelessWidget {
           void dragBy(double delta) {
             final next = (pos + delta).clamp(0.0, track - thumb);
             final contentOffset = next / (track - thumb) * scrollable;
-            onScrollTo(vertical
-                ? Offset(t.x, -contentOffset)
-                : Offset(-contentOffset, t.y));
+            onScrollTo(
+              vertical
+                  ? Offset(t.x, -contentOffset)
+                  : Offset(-contentOffset, t.y),
+            );
           }
 
           final thumbBox = Container(
@@ -344,8 +385,7 @@ class _TreeScrollbars extends StatelessWidget {
           final gesture = GestureDetector(
             behavior: HitTestBehavior.opaque,
             onVerticalDragUpdate: vertical ? (d) => dragBy(d.delta.dy) : null,
-            onHorizontalDragUpdate:
-                vertical ? null : (d) => dragBy(d.delta.dx),
+            onHorizontalDragUpdate: vertical ? null : (d) => dragBy(d.delta.dx),
             child: Padding(
               // A wider invisible touch target around the thin bar.
               padding: const EdgeInsets.all(6),
@@ -379,10 +419,15 @@ class _TreeScrollbars extends StatelessWidget {
 /// For every visible person: how they are related to [focus] ("Father",
 /// "Aunt" …) and which part of the family they belong to.
 Map<String, ({String? label, FamilyBranch branch})> relationInfo(
-    BuildContext context, FamilyData data, String focus, Iterable<String> ids) {
+  BuildContext context,
+  FamilyData data,
+  String focus,
+  Iterable<String> ids,
+) {
   final l = context.l10n;
   final namer = RelationshipNamer.forLocale(
-      Localizations.localeOf(context).languageCode);
+    Localizations.localeOf(context).languageCode,
+  );
   final calc = KinshipCalculator(data);
   final res = <String, ({String? label, FamilyBranch branch})>{};
   for (final id in ids) {
@@ -477,11 +522,12 @@ class _EdgePainter extends CustomPainter {
       }
       // Small arrow head into the child card.
       canvas.drawPath(
-          Path()
-            ..moveTo(child.center.dx - 5, child.top - 7)
-            ..lineTo(child.center.dx, child.top - 1)
-            ..lineTo(child.center.dx + 5, child.top - 7),
-          paint);
+        Path()
+          ..moveTo(child.center.dx - 5, child.top - 7)
+          ..lineTo(child.center.dx, child.top - 1)
+          ..lineTo(child.center.dx + 5, child.top - 7),
+        paint,
+      );
     }
 
     // ---- marriages: a line with a heart in the middle

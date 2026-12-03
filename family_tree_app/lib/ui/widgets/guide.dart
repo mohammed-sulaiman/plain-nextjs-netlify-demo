@@ -104,8 +104,7 @@ class _GuideSheet extends StatelessWidget {
                       width: 40,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: Color.lerp(genderColor(context, Gender.female),
-                            scheme.surface, 0.6),
+                        color: marriedInBackground(context, Gender.female),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -163,6 +162,7 @@ class _GuideSheet extends StatelessWidget {
                     l.guideBack,
                   ),
                   item(const Icon(Icons.back_hand_outlined), l.guideLongPress),
+                  item(const Icon(Icons.add_location_alt), l.guideExtraFocus),
                   item(const Icon(Icons.open_with), l.guidePan),
                   item(const Icon(Icons.tune), l.guideOptions),
                   item(const Icon(Icons.diversity_3), l.guideCalculator),
