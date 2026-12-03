@@ -762,18 +762,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get guideUseTitle => 'استخدام التطبيق';
 
   @override
-  String get guideTap =>
-      'اضغط على أي شخص لعرض تفاصيله أو إضافة أقاربه: الأب والأم والأبناء والزوج والإخوة.';
-
-  @override
-  String get guideDoubleTap =>
-      'اضغط مرتين على شخص ليصبح المحور، فتتغير كل الصلات لتُحسب بالنسبة له.';
-
-  @override
-  String get guidePan =>
-      'اسحب للتنقل في الشجرة، واستخدم + و − للتكبير والتصغير.';
-
-  @override
   String get guideOptions =>
       'خيارات العرض: اختر ما يظهر في كل بطاقة وعدد الأجيال المعروضة.';
 
@@ -783,6 +771,39 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guideDone => 'فهمت';
+
+  @override
+  String get guideTap =>
+      'اضغط على أي شخص ليصبح المحور: تُرتَّب الشجرة حوله، وتُحسب كل الصلات بالنسبة له.';
+
+  @override
+  String get guideTapFocus =>
+      'اضغط على المحور (أو على الشريط أعلى الشاشة) لعرض تفاصيله وتعديله وإضافة أقاربه.';
+
+  @override
+  String get guideBack =>
+      'زر الرجوع (أو زر الرجوع في الجوال) يعيدك إلى الشخص السابق، وزر التوسيع يعرض الشجرة كاملة.';
+
+  @override
+  String get guideLongPress =>
+      'اضغط مطولاً على شخص لاختصارات سريعة: تعديل، إضافة أب أو أم أو ابن أو زوج…';
+
+  @override
+  String get guidePan =>
+      'اسحب للتنقل، أو استخدم أشرطة التمرير على الجوانب. واستخدم + و − للتكبير والتصغير.';
+
+  @override
+  String get guideMarriedIn =>
+      'الإطار البرتقالي يميّز من انضم إلى العائلة بالزواج (الأزواج والزوجات).';
+
+  @override
+  String get previousFocus => 'الرجوع إلى الشخص السابق';
+
+  @override
+  String get wholeTree => 'عرض الشجرة كاملة';
+
+  @override
+  String get tapFocusHint => 'اضغط على المحور لعرض التفاصيل';
 
   @override
   String ageYears(int n) {

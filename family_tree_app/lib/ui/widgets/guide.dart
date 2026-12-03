@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/settings_store.dart';
 import '../common.dart';
+import 'person_widgets.dart' show marriedInColor;
 
 /// "How to read and use the tree": shown on first launch and from the help
 /// button. Also lets people pick the language up front.
@@ -96,6 +97,17 @@ class _GuideSheet extends StatelessWidget {
                     ),
                     l.guideFocus,
                   ),
+                  item(
+                    Container(
+                      width: 40,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: marriedInColor, width: 3),
+                      ),
+                    ),
+                    l.guideMarriedIn,
+                  ),
                   item(Icon(Icons.favorite, color: scheme.tertiary), l.guideMarriage),
                   item(Icon(Icons.heart_broken, color: scheme.tertiary),
                       l.guideDivorce),
@@ -118,7 +130,16 @@ class _GuideSheet extends StatelessWidget {
                   ),
                   heading(l.guideUseTitle),
                   item(const Icon(Icons.touch_app_outlined), l.guideTap),
-                  item(const Icon(Icons.ads_click), l.guideDoubleTap),
+                  item(const Icon(Icons.badge_outlined), l.guideTapFocus),
+                  item(
+                    const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.arrow_forward),
+                      SizedBox(width: 4),
+                      Icon(Icons.zoom_out_map),
+                    ]),
+                    l.guideBack,
+                  ),
+                  item(const Icon(Icons.back_hand_outlined), l.guideLongPress),
                   item(const Icon(Icons.open_with), l.guidePan),
                   item(const Icon(Icons.tune), l.guideOptions),
                   item(const Icon(Icons.diversity_3), l.guideCalculator),

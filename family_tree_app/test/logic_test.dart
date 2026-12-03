@@ -115,6 +115,31 @@ void main() {
         'أحمد bin محمد');
   });
 
+  test('married-in spouses are told apart from the family line', () {
+    for (final (name, family) in [
+      ('فاطمة', 'العمري'),
+      ('عائشة', 'الحلبي'),
+      ('خديجة', 'الشامي'),
+      ('ليلى', 'النابلسي'),
+      ('يوسف', 'الخطيب'),
+      ('نورة', 'القحطاني'),
+    ]) {
+      expect(isMarriedIn(d, id(name, family)), isTrue, reason: name);
+    }
+    for (final name in ['حسن', 'علي', 'محمد', 'سارة', 'أحمد', 'نور']) {
+      expect(isMarriedIn(d, id(name)), isFalse, reason: name);
+    }
+    expect(isMarriedIn(d, id('هالة', 'الخطيب')), isFalse);
+
+    // A top couple with no parents: the husband is the family line.
+    final top = FamilyData(persons: {
+      'h': const Person(id: 'h', givenName: 'H', gender: Gender.male),
+      'w': const Person(id: 'w', givenName: 'W', gender: Gender.female),
+    }, unions: [const Union(id: 'u', partnerA: 'h', partnerB: 'w')]);
+    expect(isMarriedIn(top, 'h'), isFalse);
+    expect(isMarriedIn(top, 'w'), isTrue);
+  });
+
   test('GEDCOM round trip keeps people, marriages and links', () {
     final text = Gedcom.export(d);
     expect(text, contains('0 HEAD'));

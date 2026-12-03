@@ -3,6 +3,8 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'data/repository.dart';
@@ -15,6 +17,10 @@ import 'ui/screens/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Noto Sans Arabic'],
+        await rootBundle.loadString('assets/fonts/NotoSansArabic-OFL.txt'));
+  });
   await CloudConfig.init();
   final settings = SettingsStore();
   await settings.load();
@@ -42,6 +48,9 @@ class FamilyTreeApp extends StatelessWidget {
 
   static const seed = Color(0xFF2E7D6B);
 
+  /// Bundled Arabic font (see pubspec.yaml).
+  static const arabicFallback = ['NotoSansArabic'];
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -65,9 +74,11 @@ class FamilyTreeApp extends StatelessWidget {
           themeMode: s.themeMode,
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: seed),
+            fontFamilyFallback: arabicFallback,
             useMaterial3: true,
           ),
           darkTheme: ThemeData(
+            fontFamilyFallback: arabicFallback,
             colorScheme: ColorScheme.fromSeed(
               seedColor: seed,
               brightness: Brightness.dark,

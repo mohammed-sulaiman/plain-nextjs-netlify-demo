@@ -45,3 +45,18 @@ List<String> paternalLine(FamilyData d, String id, {int maxDepth = 50}) {
   }
   return line;
 }
+
+/// Whether [id] joined the family by marriage ("من خارج العائلة"): they have
+/// no parents recorded in the tree, but are married to someone who belongs
+/// to it. For a couple where neither has recorded parents (the top of the
+/// tree), the husband is taken as the family line.
+bool isMarriedIn(FamilyData d, String id) {
+  final p = d[id];
+  if (p == null || d.parentsOf(id).isNotEmpty) return false;
+  for (final s in d.spousesOf(id)) {
+    if (d.parentsOf(s).isNotEmpty) return true;
+    final spouse = d[s]!;
+    if (p.gender == Gender.female && spouse.gender == Gender.male) return true;
+  }
+  return false;
+}

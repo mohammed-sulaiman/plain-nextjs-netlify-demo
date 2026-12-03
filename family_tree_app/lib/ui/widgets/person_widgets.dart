@@ -82,22 +82,28 @@ double cardHeightFor(Set<CardField> fields) {
 
 const double cardWidth = 156;
 
+/// Frame colour of people who joined the family by marriage.
+const marriedInColor = Color(0xFFE08A00);
+
 class PersonCard extends StatelessWidget {
   final Person person;
   final bool isFocus;
 
   /// How this person is related to the focus person, e.g. "الأب".
   final String? relationLabel;
+  /// Joined the family by marriage: drawn with a different frame.
+  final bool marriedIn;
   final VoidCallback? onTap;
-  final VoidCallback? onDoubleTap;
+  final VoidCallback? onLongPress;
 
   const PersonCard({
     super.key,
     required this.person,
     this.isFocus = false,
     this.relationLabel,
+    this.marriedIn = false,
     this.onTap,
-    this.onDoubleTap,
+    this.onLongPress,
   });
 
   @override
@@ -139,8 +145,10 @@ class PersonCard extends StatelessWidget {
     }
 
     final border = isFocus
-        ? Border.all(color: theme.colorScheme.primary, width: 3)
-        : Border.all(color: theme.colorScheme.outlineVariant);
+        ? Border.all(color: theme.colorScheme.primary, width: 3.5)
+        : marriedIn
+            ? Border.all(color: marriedInColor, width: 3)
+            : Border.all(color: theme.colorScheme.outlineVariant);
 
     return Semantics(
       button: true,
@@ -150,7 +158,7 @@ class PersonCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
-          onDoubleTap: onDoubleTap,
+          onLongPress: onLongPress,
           child: Ink(
             decoration: BoxDecoration(
               color: genderColor(context, p.gender),

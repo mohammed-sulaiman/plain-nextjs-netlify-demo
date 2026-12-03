@@ -3,7 +3,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+
 import '../../logic/kinship.dart';
+import '../../logic/lineage.dart';
 import '../../logic/relationship_names.dart';
 import '../../logic/tree_layout.dart';
 import '../../models/models.dart';
@@ -15,7 +19,7 @@ import 'person_widgets.dart';
 /// Pan/zoom family tree centred on the focus person.
 class FamilyTreeView extends StatefulWidget {
   final void Function(String personId) onPersonTap;
-  final void Function(String personId) onPersonDoubleTap;
+  final void Function(String personId) onPersonLongPress;
 
   /// Wraps the full tree canvas so it can be exported as an image.
   final GlobalKey? captureKey;
@@ -23,7 +27,7 @@ class FamilyTreeView extends StatefulWidget {
   const FamilyTreeView({
     super.key,
     required this.onPersonTap,
-    required this.onPersonDoubleTap,
+    required this.onPersonLongPress,
     this.captureKey,
   });
 
@@ -41,6 +45,9 @@ class FamilyTreeViewState extends State<FamilyTreeView>
   Size _viewport = Size.zero;
   TreeLayout? _layout;
 
+  /// Empty space allowed around the tree when panning.
+  static const _margin = 400.0;
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +61,16 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     _anim.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _animateTo(Matrix4 target, {bool animate = true}) {
+    if (!animate) {
+      _controller.value = target;
+      return;
+    }
+    _matrixAnim = Matrix4Tween(begin: _controller.value, end: target)
+        .animate(CurvedAnimation(parent: _anim, curve: Curves.easeInOutCubic));
+    _anim.forward(from: 0);
   }
 
   /// Smoothly brings the focus person to the middle of the viewport.
@@ -80,29 +97,92 @@ class FamilyTreeViewState extends State<FamilyTreeView>
       return t.clamp(viewport - w, 0.0);
     }
 
-    final target = Matrix4.identity()
+    _animateTo(
+        Matrix4.identity()
+          ..translateByDouble(
+              axis(_viewport.width, layout.size.width, rect.center.dx, 2),
+              axis(_viewport.height, layout.size.height, rect.center.dy, 2.6),
+              0,
+              1)
+          ..scaleByDouble(scale, scale, scale, 1),
+        animate: animate);
+  }
+
+  /// Zooms out so the whole drawn tree fits on screen.
+  void showWholeTree() {
+    final layout = _layout;
+    if (layout == null || layout.size.isEmpty) return;
+    final scale = math
+        .min(_viewport.width / layout.size.width,
+            _viewport.height / layout.size.height)
+        .clamp(0.15, 1.0);
+    _animateTo(Matrix4.identity()
       ..translateByDouble(
-          axis(_viewport.width, layout.size.width, rect.center.dx, 2),
-          axis(_viewport.height, layout.size.height, rect.center.dy, 2.6),
+          (_viewport.width - layout.size.width * scale) / 2,
+          math.max(0, (_viewport.height - layout.size.height * scale) / 2),
           0,
           1)
-      ..scaleByDouble(scale, scale, 1, 1);
-    if (!animate) {
-      _controller.value = target;
-      return;
-    }
-    _matrixAnim = Matrix4Tween(begin: _controller.value, end: target)
-        .animate(CurvedAnimation(parent: _anim, curve: Curves.easeInOutCubic));
-    _anim.forward(from: 0);
+      ..scaleByDouble(scale, scale, scale, 1));
   }
 
   void zoom(double factor) {
     final c = Offset(_viewport.width / 2, _viewport.height / 2);
     final m = Matrix4.identity()
       ..translateByDouble(c.dx, c.dy, 0, 1)
-      ..scaleByDouble(factor, factor, 1, 1)
+      ..scaleByDouble(factor, factor, factor, 1)
       ..translateByDouble(-c.dx, -c.dy, 0, 1);
     _controller.value = m * _controller.value;
+  }
+
+  /// Moves the view to translation [t] (screen pixels), kept within the
+  /// tree plus a margin.
+  void _setTranslation(Offset t) {
+    final layout = _layout;
+    if (layout == null) return;
+    final m = _controller.value;
+    final scale = m.getMaxScaleOnAxis();
+    double clampAxis(double v, double viewport, double content) {
+      final lo = viewport - content * scale - _margin;
+      return v.clamp(math.min(lo, _margin), _margin);
+    }
+
+    _anim.stop();
+    _controller.value = Matrix4.identity()
+      ..translateByDouble(
+          clampAxis(t.dx, _viewport.width, layout.size.width),
+          clampAxis(t.dy, _viewport.height, layout.size.height),
+          0,
+          1)
+      ..scaleByDouble(scale, scale, scale, 1);
+  }
+
+  /// Current zoom factor and pan offset (exposed for tests).
+  @visibleForTesting
+  double get currentScale => _controller.value.getMaxScaleOnAxis();
+  @visibleForTesting
+  Offset get currentTranslation => _translation;
+
+  Offset get _translation {
+    final t = _controller.value.getTranslation();
+    return Offset(t.x, t.y);
+  }
+
+  /// Mouse wheel scrolls (Shift = sideways); Ctrl/⌘ + wheel zooms.
+  /// Trackpads are left to InteractiveViewer, which already pans with them.
+  void _onPointerSignal(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || e.kind == PointerDeviceKind.trackpad) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+      final keys = HardwareKeyboard.instance;
+      var d = (event as PointerScrollEvent).scrollDelta;
+      if (keys.isControlPressed || keys.isMetaPressed) {
+        zoom(math.exp(-d.dy / 200).clamp(0.5, 2.0));
+        return;
+      }
+      if (keys.isShiftPressed) d = Offset(d.dy, d.dx);
+      _setTranslation(_translation - d);
+    });
   }
 
   @override
@@ -132,47 +212,161 @@ class FamilyTreeViewState extends State<FamilyTreeView>
             .addPostFrameCallback(
                 (_) => mounted ? recenter(animate: !first, fit: first) : null);
       }
-      return InteractiveViewer(
-        transformationController: _controller,
-        constrained: false,
-        minScale: 0.15,
-        maxScale: 2.5,
-        boundaryMargin: const EdgeInsets.all(800),
-        child: RepaintBoundary(
-          key: widget.captureKey,
-          child: Container(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            width: layout.size.width,
-            height: layout.size.height,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _EdgePainter(layout, colors,
-                        Theme.of(context).scaffoldBackgroundColor),
+      return Stack(
+        children: [
+          InteractiveViewer(
+            transformationController: _controller,
+            constrained: false,
+            minScale: 0.15,
+            maxScale: 2.5,
+            boundaryMargin: const EdgeInsets.all(_margin),
+            // The mouse wheel scrolls (see _onPointerSignal) instead of
+            // zooming; pinch-to-zoom is unaffected.
+            scaleFactor: double.infinity,
+            onInteractionStart: (_) => _anim.stop(),
+            child: Listener(
+              onPointerSignal: _onPointerSignal,
+              child: RepaintBoundary(
+                key: widget.captureKey,
+                child: Container(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  width: layout.size.width,
+                  height: layout.size.height,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _EdgePainter(layout, colors,
+                              Theme.of(context).scaffoldBackgroundColor),
+                        ),
+                      ),
+                      for (final e in layout.positions.entries)
+                        Positioned(
+                          key: ValueKey(e.key),
+                          left: e.value.dx,
+                          top: e.value.dy,
+                          width: cardSize.width,
+                          height: cardSize.height,
+                          child: PersonCard(
+                            person: store.data[e.key]!,
+                            isFocus: e.key == focus,
+                            marriedIn: isMarriedIn(store.data, e.key),
+                            relationLabel: labels[e.key],
+                            onTap: () => widget.onPersonTap(e.key),
+                            onLongPress: () =>
+                                widget.onPersonLongPress(e.key),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                for (final e in layout.positions.entries)
-                  Positioned(
-                    key: ValueKey(e.key),
-                    left: e.value.dx,
-                    top: e.value.dy,
-                    width: cardSize.width,
-                    height: cardSize.height,
-                    child: PersonCard(
-                      person: store.data[e.key]!,
-                      isFocus: e.key == focus,
-                      relationLabel: labels[e.key],
-                      onTap: () => widget.onPersonTap(e.key),
-                      onDoubleTap: () => widget.onPersonDoubleTap(e.key),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
-        ),
+          _TreeScrollbars(
+            controller: _controller,
+            contentSize: layout.size,
+            viewport: _viewport,
+            rtl: rtl,
+            onScrollTo: _setTranslation,
+          ),
+        ],
       );
     });
+  }
+}
+
+/// Draggable vertical and horizontal scrollbars for the pan/zoom canvas.
+class _TreeScrollbars extends StatelessWidget {
+  final TransformationController controller;
+  final Size contentSize;
+  final Size viewport;
+  final bool rtl;
+  final ValueChanged<Offset> onScrollTo;
+
+  const _TreeScrollbars({
+    required this.controller,
+    required this.contentSize,
+    required this.viewport,
+    required this.rtl,
+    required this.onScrollTo,
+  });
+
+  static const _thickness = 10.0;
+  static const _inset = 3.0;
+  static const _minThumb = 48.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final m = controller.value;
+        final scale = m.getMaxScaleOnAxis();
+        final t = m.getTranslation();
+        final children = <Widget>[];
+
+        // One bar: track length, content length on screen, and offset.
+        Widget? bar({required bool vertical}) {
+          final track = (vertical ? viewport.height : viewport.width) -
+              _thickness - _inset * 3;
+          final content =
+              (vertical ? contentSize.height : contentSize.width) * scale;
+          final view = vertical ? viewport.height : viewport.width;
+          if (content <= view + 1 || track <= _minThumb) return null;
+          final thumb = math.max(_minThumb, track * view / content);
+          final scrollable = content - view;
+          final offset = -(vertical ? t.y : t.x);
+          final pos = (offset / scrollable).clamp(0.0, 1.0) * (track - thumb);
+          void dragBy(double delta) {
+            final next = (pos + delta).clamp(0.0, track - thumb);
+            final contentOffset = next / (track - thumb) * scrollable;
+            onScrollTo(vertical
+                ? Offset(t.x, -contentOffset)
+                : Offset(-contentOffset, t.y));
+          }
+
+          final thumbBox = Container(
+            width: vertical ? _thickness : thumb,
+            height: vertical ? thumb : _thickness,
+            decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: 0.38),
+              borderRadius: BorderRadius.circular(_thickness),
+            ),
+          );
+          final gesture = GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragUpdate: vertical ? (d) => dragBy(d.delta.dy) : null,
+            onHorizontalDragUpdate:
+                vertical ? null : (d) => dragBy(d.delta.dx),
+            child: Padding(
+              // A wider invisible touch target around the thin bar.
+              padding: const EdgeInsets.all(6),
+              child: thumbBox,
+            ),
+          );
+          return vertical
+              ? Positioned(
+                  top: _inset + pos - 6,
+                  left: rtl ? _inset - 6 : null,
+                  right: rtl ? null : _inset - 6,
+                  child: gesture,
+                )
+              : Positioned(
+                  left: _inset + pos - 6,
+                  bottom: _inset - 6,
+                  child: gesture,
+                );
+        }
+
+        for (final v in [true, false]) {
+          final b = bar(vertical: v);
+          if (b != null) children.add(b);
+        }
+        return Stack(children: children);
+      },
+    );
   }
 }
 

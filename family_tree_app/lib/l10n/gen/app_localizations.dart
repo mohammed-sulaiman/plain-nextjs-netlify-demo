@@ -1562,24 +1562,6 @@ abstract class AppLocalizations {
   /// **'Using the app'**
   String get guideUseTitle;
 
-  /// No description provided for @guideTap.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a person to see details or add relatives: father, mother, children, spouse, siblings.'**
-  String get guideTap;
-
-  /// No description provided for @guideDoubleTap.
-  ///
-  /// In en, this message translates to:
-  /// **'Double-tap a person to make them the focus. All labels then show relations to them.'**
-  String get guideDoubleTap;
-
-  /// No description provided for @guidePan.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag to move around; use + and − to zoom.'**
-  String get guidePan;
-
   /// No description provided for @guideOptions.
   ///
   /// In en, this message translates to:
@@ -1597,6 +1579,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get guideDone;
+
+  /// No description provided for @guideTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any person to make them the focus: the tree rearranges around them and every label shows their relation to that person.'**
+  String get guideTap;
+
+  /// No description provided for @guideTapFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the focus person (or the bar at the top) to open their details, edit them and add relatives.'**
+  String get guideTapFocus;
+
+  /// No description provided for @guideBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The back button (or your phone’s back) returns to the previous person; the expand button shows the whole tree.'**
+  String get guideBack;
+
+  /// No description provided for @guideLongPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press a person for quick actions: edit, add a father, mother, child, spouse…'**
+  String get guideLongPress;
+
+  /// No description provided for @guidePan.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move around, or use the scroll bars at the sides. Use + and − to zoom.'**
+  String get guidePan;
+
+  /// No description provided for @guideMarriedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'An orange frame marks people who joined the family by marriage (husbands and wives).'**
+  String get guideMarriedIn;
+
+  /// No description provided for @previousFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to previous person'**
+  String get previousFocus;
+
+  /// No description provided for @wholeTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the whole tree'**
+  String get wholeTree;
+
+  /// No description provided for @tapFocusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the focus card for details'**
+  String get tapFocusHint;
 
   /// No description provided for @ageYears.
   ///

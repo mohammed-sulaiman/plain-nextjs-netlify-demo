@@ -40,6 +40,19 @@ class TreeStore extends ChangeNotifier {
   bool get canEdit => _repo.canEdit;
   String newId() => _uuid.v4();
 
+  /// Returns to the previous focus person. Returns false if there is none.
+  bool goBack() {
+    while (_focusHistory.isNotEmpty) {
+      final id = _focusHistory.removeLast();
+      if (data.persons.containsKey(id)) {
+        focusId = id;
+        notifyListeners();
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Loads the tree. [silent] keeps the current view on screen (used when
   /// a collaborator changed something).
   Future<void> load({bool silent = false}) async {
@@ -81,6 +94,7 @@ class TreeStore extends ChangeNotifier {
     _repo.dispose();
     _repo = repo;
     focusId = null;
+    _focusHistory.clear();
     data = FamilyData();
     await load();
   }
@@ -93,7 +107,20 @@ class TreeStore extends ChangeNotifier {
     super.dispose();
   }
 
-  void setFocus(String id) {
+  /// Previous focus persons, most recent last, for the back button.
+  final List<String> _focusHistory = [];
+
+  bool get canGoBack => _focusHistory.any(data.persons.containsKey);
+
+  /// Makes [id] the focus. With [remember] the current focus can be
+  /// returned to with [goBack].
+  void setFocus(String id, {bool remember = true}) {
+    if (id == focusId) return;
+    final current = focusId;
+    if (remember && current != null) {
+      _focusHistory.add(current);
+      if (_focusHistory.length > 50) _focusHistory.removeAt(0);
+    }
     focusId = id;
     notifyListeners();
   }
@@ -262,6 +289,7 @@ class TreeStore extends ChangeNotifier {
 
   Future<void> replaceAll(FamilyData newData) async {
     _guard();
+    _focusHistory.clear();
     data = newData;
     focusId = newData.persons.keys.isEmpty ? null : newData.persons.keys.first;
     await _run(() => _repo.replaceAll(newData));

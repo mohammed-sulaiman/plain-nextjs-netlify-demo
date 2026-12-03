@@ -232,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
     store.data.isEmpty ? await store.replaceAll(sample) : await store.merge(sample);
     final ahmed = store.data.persons.values
         .where((p) => p.givenName == 'أحمد' && p.familyName == 'الحسني');
-    if (ahmed.isNotEmpty) store.setFocus(ahmed.last.id);
+    if (ahmed.isNotEmpty) store.setFocus(ahmed.last.id, remember: false);
   }
 
   @override
@@ -244,7 +244,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final cloud = account.cloudTree;
     final treeName = cloud?.treeName;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !store.canGoBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) store.goBack();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: cloud == null
             ? Text(l.appTitle)
@@ -351,8 +356,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     FamilyTreeView(
                       key: _treeKey,
                       captureKey: _captureKey,
-                      onPersonTap: _personActions,
-                      onPersonDoubleTap: (id) => store.setFocus(id),
+                      // Tap: make this person the focus. Tap the focus
+                      // again: open their details. Long-press: actions.
+                      onPersonTap: (id) => id == store.focusId
+                          ? _openDetails(id)
+                          : store.setFocus(id),
+                      onPersonLongPress: _personActions,
                     ),
                     if (focus != null)
                       PositionedDirectional(
@@ -361,10 +370,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _FocusChip(person: focus, onTap: () => _openDetails(focus.id)),
                       ),
                     PositionedDirectional(
-                      end: 12,
+                      // Leaves room for the vertical scrollbar at the edge.
+                      end: 24,
                       bottom: 96,
                       child: Column(
                         children: [
+                          if (store.canGoBack) ...[
+                            _RoundButton(
+                                icon: Directionality.of(context) ==
+                                        TextDirection.rtl
+                                    ? Icons.arrow_forward
+                                    : Icons.arrow_back,
+                                tooltip: l.previousFocus,
+                                onTap: store.goBack),
+                            const SizedBox(height: 8),
+                          ],
+                          _RoundButton(
+                              icon: Icons.zoom_out_map,
+                              tooltip: l.wholeTree,
+                              onTap: () =>
+                                  _treeKey.currentState?.showWholeTree()),
+                          const SizedBox(height: 8),
                           _RoundButton(
                               icon: Icons.add,
                               tooltip: l.zoomIn,
@@ -392,6 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.person_add),
               label: Text(l.addPerson),
             ),
+      ),
     );
   }
 }
@@ -428,9 +455,17 @@ class _FocusChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PersonAvatar(person: person, size: 28),
+              PersonAvatar(person: person, size: 30),
               const SizedBox(width: 8),
-              Text('${l.focusLabel}: ${person.displayName}'),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${l.focusLabel}: ${person.displayName}'),
+                  Text(l.tapFocusHint,
+                      style: Theme.of(context).textTheme.labelSmall),
+                ],
+              ),
             ],
           ),
         ),

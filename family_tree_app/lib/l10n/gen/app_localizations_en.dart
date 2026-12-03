@@ -768,17 +768,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guideUseTitle => 'Using the app';
 
   @override
-  String get guideTap =>
-      'Tap a person to see details or add relatives: father, mother, children, spouse, siblings.';
-
-  @override
-  String get guideDoubleTap =>
-      'Double-tap a person to make them the focus. All labels then show relations to them.';
-
-  @override
-  String get guidePan => 'Drag to move around; use + and − to zoom.';
-
-  @override
   String get guideOptions =>
       'Display options: choose what each card shows and how many generations appear.';
 
@@ -788,6 +777,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideDone => 'Got it';
+
+  @override
+  String get guideTap =>
+      'Tap any person to make them the focus: the tree rearranges around them and every label shows their relation to that person.';
+
+  @override
+  String get guideTapFocus =>
+      'Tap the focus person (or the bar at the top) to open their details, edit them and add relatives.';
+
+  @override
+  String get guideBack =>
+      'The back button (or your phone’s back) returns to the previous person; the expand button shows the whole tree.';
+
+  @override
+  String get guideLongPress =>
+      'Long-press a person for quick actions: edit, add a father, mother, child, spouse…';
+
+  @override
+  String get guidePan =>
+      'Drag to move around, or use the scroll bars at the sides. Use + and − to zoom.';
+
+  @override
+  String get guideMarriedIn =>
+      'An orange frame marks people who joined the family by marriage (husbands and wives).';
+
+  @override
+  String get previousFocus => 'Back to previous person';
+
+  @override
+  String get wholeTree => 'Show the whole tree';
+
+  @override
+  String get tapFocusHint => 'Tap the focus card for details';
 
   @override
   String ageYears(int n) {
