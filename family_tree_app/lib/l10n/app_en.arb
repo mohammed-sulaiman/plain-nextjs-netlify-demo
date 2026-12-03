@@ -263,6 +263,12 @@
   "branchPaternal": "Father’s side: paternal uncles, aunts and cousins",
   "branchMaternal": "Mother’s side: maternal uncles, aunts and cousins",
   "branchOther": "Other relatives",
+  "removeSample": "Remove demo family",
+  "removeSampleAll": "Remove the demo family? The tree will be empty so you can start your own.",
+  "sampleRemoved": "Demo family removed",
+  "sampleBanner": "This is a demo family to try the app. Remove it when you want to start your own; people you added yourself are kept.",
+  "startNewTree": "Start a new tree (delete all)",
+  "deleteAll": "Delete all",
   "ageYears": "{n, plural, =0{under 1 year} =1{1 year} other{{n} years}}",
   "@ageYears": {
     "placeholders": {
@@ -515,6 +521,22 @@
     "placeholders": {
       "email": {
         "type": "String"
+      }
+    }
+  },
+  "removeSampleKeep": "Remove the demo family? The {count, plural, =1{person} other{{count} people}} you added yourself will stay.",
+  "@removeSampleKeep": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startNewTreeConfirm": "Delete all {count} people in this tree and start empty? This cannot be undone. Export a GEDCOM file first if you want a copy.",
+  "@startNewTreeConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

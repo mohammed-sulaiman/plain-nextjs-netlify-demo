@@ -1676,6 +1676,42 @@ abstract class AppLocalizations {
   /// **'Other relatives'**
   String get branchOther;
 
+  /// No description provided for @removeSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove demo family'**
+  String get removeSample;
+
+  /// No description provided for @removeSampleAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the demo family? The tree will be empty so you can start your own.'**
+  String get removeSampleAll;
+
+  /// No description provided for @sampleRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo family removed'**
+  String get sampleRemoved;
+
+  /// No description provided for @sampleBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a demo family to try the app. Remove it when you want to start your own; people you added yourself are kept.'**
+  String get sampleBanner;
+
+  /// No description provided for @startNewTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new tree (delete all)'**
+  String get startNewTree;
+
+  /// No description provided for @deleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get deleteAll;
+
   /// No description provided for @ageYears.
   ///
   /// In en, this message translates to:
@@ -1855,6 +1891,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {email} from this tree?'**
   String removeMemberConfirm(String email);
+
+  /// No description provided for @removeSampleKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the demo family? The {count, plural, =1{person} other{{count} people}} you added yourself will stay.'**
+  String removeSampleKeep(int count);
+
+  /// No description provided for @startNewTreeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all {count} people in this tree and start empty? This cannot be undone. Export a GEDCOM file first if you want a copy.'**
+  String startNewTreeConfirm(int count);
 }
 
 class _AppLocalizationsDelegate

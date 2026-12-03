@@ -111,3 +111,16 @@ FamilyData sampleFamily() {
 
   return FamilyData(persons: persons, unions: unions, links: links);
 }
+
+/// Ids of the demo family's people in [d] (it may also hold the user's own
+/// people). The demo is recognised by name, family name, gender and birth
+/// date, since its ids are random.
+Set<String> sampleIdsIn(FamilyData d) {
+  String key(Person p) =>
+      '${p.givenName}|${p.familyName}|${p.gender.name}|${p.birthDate}';
+  final sampleKeys = sampleFamily().persons.values.map(key).toSet();
+  return {
+    for (final p in d.persons.values)
+      if (sampleKeys.contains(key(p))) p.id,
+  };
+}

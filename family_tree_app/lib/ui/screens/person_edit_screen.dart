@@ -89,6 +89,9 @@ class _PersonEditScreenState extends State<PersonEditScreen> {
             photo: _newPhoto, otherParentId: widget.otherParentId);
       } else {
         await store.savePerson(person, newPhoto: _newPhoto);
+        // A new person who isn't linked to anyone wouldn't be visible in
+        // the current tree: show the tree around them instead.
+        if (_isNew) store.setFocus(person.id);
       }
       if (mounted) Navigator.pop(context, person.id);
     } catch (e) {

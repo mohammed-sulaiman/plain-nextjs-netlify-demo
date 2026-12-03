@@ -242,4 +242,54 @@ void main() {
       }
     }
   });
+
+  testWidgets('the demo family can be removed, keeping the user\'s people',
+      (tester) async {
+    final store = await pumpApp(tester, sample: true);
+    expect(find.text('حذف العائلة التجريبية'), findsOneWidget); // banner
+
+    // The user adds their own (unlinked) person with the + button.
+    await tester.tap(find.text('إضافة شخص'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'جدي');
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+    final mine = store.data.persons.values.firstWhere((p) => p.givenName == 'جدي');
+    expect(store.focusId, mine.id, reason: 'a new person is shown at once');
+
+    await tester.tap(find.text('حذف العائلة التجريبية'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('سيبقى الشخص الذي أضفته بنفسك'), findsOneWidget);
+    await tester.tap(find.text('حذف العائلة التجريبية').last);
+    await tester.pumpAndSettle();
+
+    expect(store.data.persons.keys, [mine.id]);
+    expect(store.data.unions, isEmpty);
+    expect(store.focusId, mine.id);
+    expect(find.text('حذف العائلة التجريبية'), findsNothing); // banner gone
+  });
+
+  testWidgets('start a new tree deletes everything after confirmation',
+      (tester) async {
+    final store = await pumpApp(tester, sample: true);
+    await tester.tap(find.byType(PopupMenuButton<dynamic>).evaluate().isEmpty
+        ? find.byIcon(Icons.more_vert)
+        : find.byType(PopupMenuButton<dynamic>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بدء شجرة جديدة (حذف الكل)'));
+    await tester.pumpAndSettle();
+    // Cancel keeps everything.
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(store.data.persons, isNotEmpty);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بدء شجرة جديدة (حذف الكل)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف الكل'));
+    await tester.pumpAndSettle();
+    expect(store.data.persons, isEmpty);
+    expect(find.text('ابدأ شجرة عائلتك'), findsOneWidget);
+  });
 }
