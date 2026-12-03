@@ -296,6 +296,25 @@ class TreeStore extends ChangeNotifier {
     await load();
   }
 
+  /// Removes [ids] and everything that links to them; the rest of the tree
+  /// (e.g. the user's own people) stays.
+  Future<void> removePersons(Set<String> ids) async {
+    _guard();
+    final keep = FamilyData(
+      persons: {
+        for (final e in data.persons.entries)
+          if (!ids.contains(e.key)) e.key: e.value,
+      },
+      unions: data.unions
+          .where((u) => !ids.contains(u.partnerA) && !ids.contains(u.partnerB))
+          .toList(),
+      links: data.links
+          .where((l) => !ids.contains(l.parentId) && !ids.contains(l.childId))
+          .toList(),
+    );
+    await replaceAll(keep);
+  }
+
   /// Adds every record of [other] to the current tree (ids are unique UUIDs).
   Future<void> merge(FamilyData other) async {
     _guard();

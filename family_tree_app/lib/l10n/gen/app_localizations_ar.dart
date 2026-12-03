@@ -828,6 +828,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get branchOther => 'أقارب آخرون';
 
   @override
+  String get removeSample => 'حذف العائلة التجريبية';
+
+  @override
+  String get removeSampleAll =>
+      'حذف العائلة التجريبية؟ ستصبح الشجرة فارغة لتبدأ عائلتك.';
+
+  @override
+  String get sampleRemoved => 'تم حذف العائلة التجريبية';
+
+  @override
+  String get sampleBanner =>
+      'هذه عائلة تجريبية لتجربة التطبيق. احذفها عندما تريد البدء بعائلتك، ويبقى من أضفتهم بنفسك.';
+
+  @override
+  String get startNewTree => 'بدء شجرة جديدة (حذف الكل)';
+
+  @override
+  String get deleteAll => 'حذف الكل';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -1019,5 +1039,23 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String removeMemberConfirm(String email) {
     return 'إزالة $email من هذه الشجرة؟';
+  }
+
+  @override
+  String removeSampleKeep(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سيبقى الأشخاص الـ$count الذين أضفتهم بنفسك',
+      few: 'سيبقى الأشخاص الـ$count الذين أضفتهم بنفسك',
+      two: 'سيبقى الشخصان اللذان أضفتهما بنفسك',
+      one: 'سيبقى الشخص الذي أضفته بنفسك',
+    );
+    return 'حذف العائلة التجريبية؟ $_temp0.';
+  }
+
+  @override
+  String startNewTreeConfirm(int count) {
+    return 'حذف جميع الأشخاص ($count) في هذه الشجرة والبدء من جديد؟ لا يمكن التراجع عن ذلك. صدّر ملف GEDCOM أولاً إن أردت نسخة.';
   }
 }

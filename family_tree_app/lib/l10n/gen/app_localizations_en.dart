@@ -836,6 +836,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get branchOther => 'Other relatives';
 
   @override
+  String get removeSample => 'Remove demo family';
+
+  @override
+  String get removeSampleAll =>
+      'Remove the demo family? The tree will be empty so you can start your own.';
+
+  @override
+  String get sampleRemoved => 'Demo family removed';
+
+  @override
+  String get sampleBanner =>
+      'This is a demo family to try the app. Remove it when you want to start your own; people you added yourself are kept.';
+
+  @override
+  String get startNewTree => 'Start a new tree (delete all)';
+
+  @override
+  String get deleteAll => 'Delete all';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -1015,5 +1035,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String removeMemberConfirm(String email) {
     return 'Remove $email from this tree?';
+  }
+
+  @override
+  String removeSampleKeep(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: 'person',
+    );
+    return 'Remove the demo family? The $_temp0 you added yourself will stay.';
+  }
+
+  @override
+  String startNewTreeConfirm(int count) {
+    return 'Delete all $count people in this tree and start empty? This cannot be undone. Export a GEDCOM file first if you want a copy.';
   }
 }

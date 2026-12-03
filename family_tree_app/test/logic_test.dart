@@ -106,6 +106,14 @@ void main() {
     });
   });
 
+  test('demo family is recognised among the user\'s own people', () {
+    final mine = const Person(id: 'mine', givenName: 'Me', gender: Gender.male);
+    d.persons['mine'] = mine;
+    final ids = sampleIdsIn(d);
+    expect(ids.length, d.persons.length - 1);
+    expect(ids.contains('mine'), isFalse);
+  });
+
   test('lineage', () {
     expect(lineage(d, id('نور'), sonWord: 'بن', daughterWord: 'بنت'),
         'نور بنت أحمد بن محمد بن علي بن حسن الحسني');

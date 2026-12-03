@@ -35,7 +35,16 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-enum _Menu { importGed, exportGed, exportPdf, exportPng, sample, settings }
+enum _Menu {
+  importGed,
+  exportGed,
+  exportPdf,
+  exportPng,
+  sample,
+  removeSample,
+  newTree,
+  settings,
+}
 
 class _HomeScreenState extends State<HomeScreen> {
   final _treeKey = GlobalKey<FamilyTreeViewState>();
@@ -53,13 +62,17 @@ class _HomeScreenState extends State<HomeScreen> {
       final code = account.pendingInvite;
       if (code == null) return;
       account.pendingInvite = null;
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => JoinTreeScreen(initialCode: code)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => JoinTreeScreen(initialCode: code)),
+      );
     });
   }
 
-  void _openDetails(String id) => Navigator.push(context,
-      MaterialPageRoute(builder: (_) => PersonDetailScreen(personId: id)));
+  void _openDetails(String id) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => PersonDetailScreen(personId: id)),
+  );
 
   Future<void> _personActions(String id) async {
     final store = treeOf(context);
@@ -76,8 +89,10 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               ListTile(
                 leading: PersonAvatar(person: p, size: 44),
-                title: Text(p.displayName.isEmpty ? l.unnamed : p.displayName,
-                    style: Theme.of(ctx).textTheme.titleMedium),
+                title: Text(
+                  p.displayName.isEmpty ? l.unnamed : p.displayName,
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
                 subtitle: Text(lineageOf(ctx, store.data, id)),
               ),
               const Divider(),
@@ -104,38 +119,45 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => PersonEditScreen(person: p)));
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PersonEditScreen(person: p),
+                      ),
+                    );
                   },
                 ),
                 const Divider(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(l.addRelative,
-                      style: Theme.of(ctx).textTheme.labelLarge),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      l.addRelative,
+                      style: Theme.of(ctx).textTheme.labelLarge,
+                    ),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final t in RelativeType.values)
-                      ActionChip(
-                        avatar: const Icon(Icons.person_add_alt, size: 18),
-                        label: Text(relativeTypeLabel(l, t)),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          addRelativeFlow(context, id, t);
-                        },
-                      ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final t in RelativeType.values)
+                        ActionChip(
+                          avatar: const Icon(Icons.person_add_alt, size: 18),
+                          label: Text(relativeTypeLabel(l, t)),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            addRelativeFlow(context, id, t);
+                          },
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               ],
             ],
           ),
@@ -150,9 +172,15 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (m) {
       case _Menu.settings:
         Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+          context,
+          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+        );
       case _Menu.sample:
         await _loadSample();
+      case _Menu.removeSample:
+        await _removeSample();
+      case _Menu.newTree:
+        await _startNewTree();
       case _Menu.exportGed:
         final text = Gedcom.export(store.data);
         await FilePicker.saveFile(
@@ -162,10 +190,14 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       case _Menu.importGed:
         final file = await FilePicker.pickFile(
-            type: FileType.custom, allowedExtensions: ['ged']);
+          type: FileType.custom,
+          allowedExtensions: ['ged'],
+        );
         if (file == null) return;
-        final text = utf8.decode(await file.xFile.readAsBytes(),
-            allowMalformed: true);
+        final text = utf8.decode(
+          await file.xFile.readAsBytes(),
+          allowMalformed: true,
+        );
         final imported = Gedcom.import(text);
         if (!mounted) return;
         if (imported.isEmpty) {
@@ -181,11 +213,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   content: Text(l.importQuestion(imported.persons.length)),
                   actions: [
                     TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: Text(l.importReplace)),
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(l.importReplace),
+                    ),
                     FilledButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: Text(l.importMerge)),
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: Text(l.importMerge),
+                    ),
                   ],
                 ),
               );
@@ -198,46 +232,115 @@ class _HomeScreenState extends State<HomeScreen> {
         if (png == null) return;
         if (m == _Menu.exportPng) {
           await FilePicker.saveFile(
-              fileName: 'family_tree.png', bytes: png, mimeType: 'image/png');
+            fileName: 'family_tree.png',
+            bytes: png,
+            mimeType: 'image/png',
+          );
         } else {
           final doc = pw.Document();
           final image = pw.MemoryImage(png);
           final w = image.width!.toDouble(), h = image.height!.toDouble();
-          doc.addPage(pw.Page(
-            pageFormat: PdfPageFormat(w, h, marginAll: 0),
-            build: (_) => pw.Image(image),
-          ));
+          doc.addPage(
+            pw.Page(
+              pageFormat: PdfPageFormat(w, h, marginAll: 0),
+              build: (_) => pw.Image(image),
+            ),
+          );
           await Printing.sharePdf(
-              bytes: await doc.save(), filename: 'family_tree.pdf');
+            bytes: await doc.save(),
+            filename: 'family_tree.pdf',
+          );
         }
     }
   }
 
   Future<Uint8List?> _captureTree() async {
-    final boundary = _captureKey.currentContext?.findRenderObject()
-        as RenderRepaintBoundary?;
+    final boundary =
+        _captureKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
     if (boundary == null) return null;
     final size = boundary.size;
     // Keep the bitmap within sensible memory limits for huge trees.
-    final ratio = (6000 / (size.longestSide == 0 ? 1 : size.longestSide))
-        .clamp(0.5, 2.0);
+    final ratio = (6000 / (size.longestSide == 0 ? 1 : size.longestSide)).clamp(
+      0.5,
+      2.0,
+    );
     final image = await boundary.toImage(pixelRatio: ratio);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     return bytes?.buffer.asUint8List();
   }
 
+  Future<void> _removeSample() async {
+    final store = treeOf(context);
+    final l = context.l10n;
+    final ids = sampleIdsIn(store.data);
+    if (ids.isEmpty) return;
+    final own = store.data.persons.length - ids.length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.removeSample),
+        content: Text(own > 0 ? l.removeSampleKeep(own) : l.removeSampleAll),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.removeSample),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await store.removePersons(ids);
+    if (mounted) context.snack(l.sampleRemoved);
+  }
+
+  Future<void> _startNewTree() async {
+    final store = treeOf(context);
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.startNewTree),
+        content: Text(l.startNewTreeConfirm(store.data.persons.length)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.deleteAll),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await store.replaceAll(FamilyData());
+  }
+
   Future<void> _loadSample() async {
     final store = treeOf(context);
     final sample = sampleFamily();
-    store.data.isEmpty ? await store.replaceAll(sample) : await store.merge(sample);
-    final ahmed = store.data.persons.values
-        .where((p) => p.givenName == 'أحمد' && p.familyName == 'الحسني');
+    store.data.isEmpty
+        ? await store.replaceAll(sample)
+        : await store.merge(sample);
+    final ahmed = store.data.persons.values.where(
+      (p) => p.givenName == 'أحمد' && p.familyName == 'الحسني',
+    );
     if (ahmed.isNotEmpty) store.setFocus(ahmed.last.id, remember: false);
   }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<TreeStore>();
+    final hasSample = sampleIdsIn(store.data).isNotEmpty;
     final account = context.watch<AccountController>();
     final l = context.l10n;
     final focus = store.focusId == null ? null : store.data[store.focusId!];
@@ -250,174 +353,267 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!didPop) store.goBack();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: cloud == null
-            ? Text(l.appTitle)
-            : InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const TreesScreen())),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          treeName == null || treeName.isEmpty
-                              ? l.appTitle
-                              : treeName,
-                          overflow: TextOverflow.ellipsis,
+        appBar: AppBar(
+          title: cloud == null
+              ? Text(l.appTitle)
+              : InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TreesScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            treeName == null || treeName.isEmpty
+                                ? l.appTitle
+                                : treeName,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.arrow_drop_down),
-                      if (!store.canEdit) ...[
-                        const SizedBox(width: 4),
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          avatar:
-                              const Icon(Icons.visibility_outlined, size: 16),
-                          label: Text(l.viewOnly),
-                        ),
+                        const Icon(Icons.arrow_drop_down),
+                        if (!store.canEdit) ...[
+                          const SizedBox(width: 4),
+                          Chip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: const Icon(
+                              Icons.visibility_outlined,
+                              size: 16,
+                            ),
+                            label: Text(l.viewOnly),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-        actions: [
-          IconButton(
-            tooltip: l.howToUse,
-            icon: const Icon(Icons.help_outline),
-            onPressed: () => showGuide(context),
-          ),
-          if (store.isCloud)
+          actions: [
             IconButton(
-              tooltip: l.shareTree,
-              icon: const Icon(Icons.group_add_outlined),
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ShareTreeScreen())),
+              tooltip: l.howToUse,
+              icon: const Icon(Icons.help_outline),
+              onPressed: () => showGuide(context),
             ),
-          IconButton(
-            tooltip: l.search,
-            icon: const Icon(Icons.search),
-            onPressed: store.data.isEmpty
-                ? null
-                : () async {
-                    final id = await pickPerson(context, title: l.search);
-                    if (id != null) store.setFocus(id);
-                  },
-          ),
-          IconButton(
-            tooltip: l.displayOptions,
-            icon: const Icon(Icons.tune),
-            onPressed: () => showDisplayOptions(context),
-          ),
-          IconButton(
-            tooltip: l.relationshipCalculator,
-            icon: const Icon(Icons.diversity_3),
-            onPressed: store.data.isEmpty
-                ? null
-                : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const RelationshipScreen())),
-          ),
-          IconButton(
-            tooltip: l.familyMap,
-            icon: const Icon(Icons.map_outlined),
-            onPressed: store.data.isEmpty
-                ? null
-                : () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const MapScreen())),
-          ),
-          PopupMenuButton<_Menu>(
-            onSelected: _menu,
-            itemBuilder: (_) => [
-              if (store.canEdit)
-                PopupMenuItem(
-                    value: _Menu.importGed, child: Text(l.importGedcom)),
-              PopupMenuItem(value: _Menu.exportGed, child: Text(l.exportGedcom)),
-              PopupMenuItem(value: _Menu.exportPdf, child: Text(l.exportPdf)),
-              PopupMenuItem(value: _Menu.exportPng, child: Text(l.exportImage)),
-              if (store.canEdit)
-                PopupMenuItem(value: _Menu.sample, child: Text(l.loadSample)),
-              const PopupMenuDivider(),
-              PopupMenuItem(value: _Menu.settings, child: Text(l.settings)),
-            ],
-          ),
-        ],
-      ),
-      body: store.loading
-          ? const Center(child: CircularProgressIndicator())
-          : store.data.isEmpty
-              ? _EmptyState(onSample: _loadSample, canEdit: store.canEdit)
-              : Stack(
-                  children: [
-                    FamilyTreeView(
-                      key: _treeKey,
-                      captureKey: _captureKey,
-                      // Tap: make this person the focus. Tap the focus
-                      // again: open their details. Long-press: actions.
-                      onPersonTap: (id) => id == store.focusId
-                          ? _openDetails(id)
-                          : store.setFocus(id),
-                      onPersonLongPress: _personActions,
-                    ),
-                    if (focus != null)
-                      PositionedDirectional(
-                        start: 12,
-                        top: 12,
-                        child: _FocusChip(person: focus, onTap: () => _openDetails(focus.id)),
-                      ),
-                    PositionedDirectional(
-                      // Leaves room for the vertical scrollbar at the edge.
-                      end: 24,
-                      bottom: 96,
-                      child: Column(
-                        children: [
-                          if (store.canGoBack) ...[
-                            _RoundButton(
-                                icon: Directionality.of(context) ==
-                                        TextDirection.rtl
-                                    ? Icons.arrow_forward
-                                    : Icons.arrow_back,
-                                tooltip: l.previousFocus,
-                                onTap: store.goBack),
-                            const SizedBox(height: 8),
-                          ],
-                          _RoundButton(
-                              icon: Icons.zoom_out_map,
-                              tooltip: l.wholeTree,
-                              onTap: () =>
-                                  _treeKey.currentState?.showWholeTree()),
-                          const SizedBox(height: 8),
-                          _RoundButton(
-                              icon: Icons.add,
-                              tooltip: l.zoomIn,
-                              onTap: () => _treeKey.currentState?.zoom(1.25)),
-                          const SizedBox(height: 8),
-                          _RoundButton(
-                              icon: Icons.remove,
-                              tooltip: l.zoomOut,
-                              onTap: () => _treeKey.currentState?.zoom(0.8)),
-                          const SizedBox(height: 8),
-                          _RoundButton(
-                              icon: Icons.my_location,
-                              tooltip: l.recenter,
-                              onTap: () => _treeKey.currentState?.recenter()),
-                        ],
-                      ),
-                    ),
-                  ],
+            if (store.isCloud)
+              IconButton(
+                tooltip: l.shareTree,
+                icon: const Icon(Icons.group_add_outlined),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ShareTreeScreen()),
                 ),
-      floatingActionButton: store.data.isEmpty || !store.canEdit
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const PersonEditScreen())),
-              icon: const Icon(Icons.person_add),
-              label: Text(l.addPerson),
+              ),
+            IconButton(
+              tooltip: l.search,
+              icon: const Icon(Icons.search),
+              onPressed: store.data.isEmpty
+                  ? null
+                  : () async {
+                      final id = await pickPerson(context, title: l.search);
+                      if (id != null) store.setFocus(id);
+                    },
             ),
+            IconButton(
+              tooltip: l.displayOptions,
+              icon: const Icon(Icons.tune),
+              onPressed: () => showDisplayOptions(context),
+            ),
+            IconButton(
+              tooltip: l.relationshipCalculator,
+              icon: const Icon(Icons.diversity_3),
+              onPressed: store.data.isEmpty
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RelationshipScreen(),
+                      ),
+                    ),
+            ),
+            IconButton(
+              tooltip: l.familyMap,
+              icon: const Icon(Icons.map_outlined),
+              onPressed: store.data.isEmpty
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MapScreen()),
+                    ),
+            ),
+            PopupMenuButton<_Menu>(
+              onSelected: _menu,
+              itemBuilder: (_) => [
+                if (store.canEdit)
+                  PopupMenuItem(
+                    value: _Menu.importGed,
+                    child: Text(l.importGedcom),
+                  ),
+                PopupMenuItem(
+                  value: _Menu.exportGed,
+                  child: Text(l.exportGedcom),
+                ),
+                PopupMenuItem(value: _Menu.exportPdf, child: Text(l.exportPdf)),
+                PopupMenuItem(
+                  value: _Menu.exportPng,
+                  child: Text(l.exportImage),
+                ),
+                if (store.canEdit && !hasSample)
+                  PopupMenuItem(value: _Menu.sample, child: Text(l.loadSample)),
+                if (store.canEdit && hasSample)
+                  PopupMenuItem(
+                    value: _Menu.removeSample,
+                    child: Text(l.removeSample),
+                  ),
+                if (store.canEdit && !store.data.isEmpty)
+                  PopupMenuItem(
+                    value: _Menu.newTree,
+                    child: Text(l.startNewTree),
+                  ),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: _Menu.settings, child: Text(l.settings)),
+              ],
+            ),
+          ],
+        ),
+        body: store.loading
+            ? const Center(child: CircularProgressIndicator())
+            : store.data.isEmpty
+            ? _EmptyState(onSample: _loadSample, canEdit: store.canEdit)
+            : Column(
+                children: [
+                  if (hasSample && store.canEdit)
+                    _SampleBanner(onRemove: _removeSample),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        FamilyTreeView(
+                          key: _treeKey,
+                          captureKey: _captureKey,
+                          // Tap: make this person the focus. Tap the focus
+                          // again: open their details. Long-press: actions.
+                          onPersonTap: (id) => id == store.focusId
+                              ? _openDetails(id)
+                              : store.setFocus(id),
+                          onPersonLongPress: _personActions,
+                        ),
+                        if (focus != null)
+                          PositionedDirectional(
+                            start: 12,
+                            top: 12,
+                            child: _FocusChip(
+                              person: focus,
+                              onTap: () => _openDetails(focus.id),
+                            ),
+                          ),
+                        PositionedDirectional(
+                          // Leaves room for the vertical scrollbar at the edge.
+                          end: 24,
+                          bottom: 96,
+                          child: Column(
+                            children: [
+                              if (store.canGoBack) ...[
+                                _RoundButton(
+                                  icon:
+                                      Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? Icons.arrow_forward
+                                      : Icons.arrow_back,
+                                  tooltip: l.previousFocus,
+                                  onTap: store.goBack,
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              _RoundButton(
+                                icon: Icons.zoom_out_map,
+                                tooltip: l.wholeTree,
+                                onTap: () =>
+                                    _treeKey.currentState?.showWholeTree(),
+                              ),
+                              const SizedBox(height: 8),
+                              _RoundButton(
+                                icon: Icons.add,
+                                tooltip: l.zoomIn,
+                                onTap: () => _treeKey.currentState?.zoom(1.25),
+                              ),
+                              const SizedBox(height: 8),
+                              _RoundButton(
+                                icon: Icons.remove,
+                                tooltip: l.zoomOut,
+                                onTap: () => _treeKey.currentState?.zoom(0.8),
+                              ),
+                              const SizedBox(height: 8),
+                              _RoundButton(
+                                icon: Icons.my_location,
+                                tooltip: l.recenter,
+                                onTap: () => _treeKey.currentState?.recenter(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+        floatingActionButton: store.data.isEmpty || !store.canEdit
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PersonEditScreen()),
+                ),
+                icon: const Icon(Icons.person_add),
+                label: Text(l.addPerson),
+              ),
+      ),
+    );
+  }
+}
+
+/// Shown while the demo family is in the tree, so people know how to get
+/// rid of it and start their own.
+class _SampleBanner extends StatelessWidget {
+  final VoidCallback onRemove;
+  const _SampleBanner({required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    // Text on its own line and the button under it, so it fits phones.
+    return Material(
+      color: scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: scheme.onTertiaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.sampleBanner,
+                    style: TextStyle(color: scheme.onTertiaryContainer),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: onRemove,
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(l.removeSample),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -427,12 +623,18 @@ class _RoundButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  const _RoundButton(
-      {required this.icon, required this.tooltip, required this.onTap});
+  const _RoundButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
-      tooltip: tooltip, onPressed: onTap, icon: Icon(icon));
+    tooltip: tooltip,
+    onPressed: onTap,
+    icon: Icon(icon),
+  );
 }
 
 class _FocusChip extends StatelessWidget {
@@ -462,8 +664,10 @@ class _FocusChip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${l.focusLabel}: ${person.displayName}'),
-                  Text(l.tapFocusHint,
-                      style: Theme.of(context).textTheme.labelSmall),
+                  Text(
+                    l.tapFocusHint,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
                 ],
               ),
             ],
@@ -491,31 +695,38 @@ class _EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.account_tree_outlined,
-                  size: 88, color: theme.colorScheme.primary),
+              Icon(
+                Icons.account_tree_outlined,
+                size: 88,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(height: 16),
-              Text(l.emptyTitle,
-                  style: theme.textTheme.headlineSmall,
-                  textAlign: TextAlign.center),
+              Text(
+                l.emptyTitle,
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text(canEdit ? l.emptyBody : l.emptyViewOnly,
-                  textAlign: TextAlign.center),
+              Text(
+                canEdit ? l.emptyBody : l.emptyViewOnly,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 24),
               if (canEdit) ...[
-              FilledButton.icon(
-                onPressed: () => Navigator.push(
+                FilledButton.icon(
+                  onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const PersonEditScreen())),
-                icon: const Icon(Icons.person_add),
-                label: Text(l.addFirstPerson),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: onSample,
-                icon: const Icon(Icons.auto_awesome),
-                label: Text(l.loadSample),
-              ),
+                    MaterialPageRoute(builder: (_) => const PersonEditScreen()),
+                  ),
+                  icon: const Icon(Icons.person_add),
+                  label: Text(l.addFirstPerson),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: onSample,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text(l.loadSample),
+                ),
               ],
             ],
           ),
@@ -527,7 +738,10 @@ class _EmptyState extends StatelessWidget {
 
 /// Opens the edit screen for a new relative of [baseId].
 Future<void> addRelativeFlow(
-    BuildContext context, String baseId, RelativeType type) async {
+  BuildContext context,
+  String baseId,
+  RelativeType type,
+) async {
   final store = treeOf(context);
   final l = context.l10n;
   final d = store.data;
@@ -565,12 +779,12 @@ Future<void> addRelativeFlow(
     RelativeType.father ||
     RelativeType.son ||
     RelativeType.husband ||
-    RelativeType.brother =>
-      Gender.male,
+    RelativeType.brother => Gender.male,
     _ => Gender.female,
   };
   // Children and siblings inherit the family name along the paternal line.
-  final inheritsFamily = type == RelativeType.brother ||
+  final inheritsFamily =
+      type == RelativeType.brother ||
       type == RelativeType.sister ||
       type == RelativeType.father ||
       ((type == RelativeType.son || type == RelativeType.daughter) &&
@@ -596,4 +810,3 @@ Future<void> addRelativeFlow(
     ),
   );
 }
-
