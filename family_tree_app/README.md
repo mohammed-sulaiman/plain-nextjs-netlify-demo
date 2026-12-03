@@ -82,6 +82,14 @@ flutter build apk --dart-define=INVITE_BASE_URL=https://family.example.com/ ...
 PGUSER=postgres ./supabase/tests/run.sh
 ```
 
+## نشر نسخة الويب
+
+```bash
+./tool/build_web.sh      # يبني build/web جاهزاً للرفع كما هو
+```
+
+يستخدم السكربت WebAssembly (أسرع في المتصفحات الحديثة، مع بديل JavaScript تلقائي) ويضع ملفات المحرك على نفس الموقع. يُنسخ `web/netlify.toml` إلى المجلد المبني، فيمكن رفع `build/web` مباشرة إلى Netlify دون خطوة بناء هناك. صفحة `index.html` تعرض شاشة تحميل فورية حتى يبدأ التطبيق، والخط العربي (Noto Sans Arabic، رخصة OFL في `assets/fonts/`) مضمّن حتى تظهر النصوص العربية صحيحة من أول لحظة.
+
 ## إضافة لغة جديدة
 
 1. انسخ `lib/l10n/app_en.arb` إلى `lib/l10n/app_<code>.arb` (مثلاً `app_fr.arb`) وترجم القيم.

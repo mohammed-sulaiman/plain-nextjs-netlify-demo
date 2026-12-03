@@ -4,6 +4,7 @@ import 'package:family_tree/main.dart';
 import 'package:family_tree/state/account.dart';
 import 'package:family_tree/state/settings_store.dart';
 import 'package:family_tree/state/tree_store.dart';
+import 'package:family_tree/ui/widgets/person_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,12 +50,8 @@ void main() {
     store.setFocus(ahmed.id);
     await tester.pumpAndSettle();
 
-    // Tap a card -> action sheet -> details.
+    // Tapping the focus person's card opens their details directly.
     await tester.tap(find.text('أحمد الحسني').first);
-    // Cards also listen for double taps, so wait out the double-tap timeout.
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('عرض التفاصيل'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('الخط الزمني'), 300,
         scrollable: find.byType(Scrollable).last);
@@ -150,5 +147,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('الحفيد'), findsOneWidget); // Yousef, Ahmed's son
     expect(find.text('الحفيدة'), findsOneWidget); // Nour
+  });
+
+  testWidgets('tap makes a person the focus; back returns; focus tap opens details',
+      (tester) async {
+    final store = await pumpApp(tester, sample: true);
+    final ahmed =
+        store.data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
+    store.setFocus(ahmed.id, remember: false);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('الرجوع إلى الشخص السابق'), findsNothing);
+
+    // One tap on Ahmed's father makes him the focus.
+    await tester.tap(find.text('محمد الحسني').first);
+    await tester.pumpAndSettle();
+    final mohammed =
+        store.data.persons.values.firstWhere((p) => p.givenName == 'محمد');
+    expect(store.focusId, mohammed.id);
+    expect(find.text('المحور: محمد الحسني'), findsOneWidget);
+    expect(find.text('الحفيد'), findsOneWidget);
+
+    // The back button returns to the previous focus.
+    await tester.tap(find.byTooltip('الرجوع إلى الشخص السابق'));
+    await tester.pumpAndSettle();
+    expect(store.focusId, ahmed.id);
+
+    // So does the phone's / browser's back button.
+    await tester.tap(find.text('محمد الحسني').first);
+    await tester.pumpAndSettle();
+    expect(store.focusId, mohammed.id);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(store.focusId, ahmed.id);
+
+    // The whole-tree button is always available.
+    await tester.tap(find.byTooltip('عرض الشجرة كاملة'));
+    await tester.pumpAndSettle();
+
+    // A second tap on the focus card opens the details page.
+    await tester.tap(find.text('أحمد الحسني').first);
+    await tester.pumpAndSettle();
+    expect(find.text('المعلومات الأساسية'), findsOneWidget);
+  });
+
+  testWidgets('people who married into the family get a different frame',
+      (tester) async {
+    final store = await pumpApp(tester, sample: true);
+    final ahmed =
+        store.data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
+    store.setFocus(ahmed.id);
+    await tester.pumpAndSettle();
+    bool framed(String name) => tester
+        .widget<PersonCard>(find.ancestor(
+            of: find.text(name).first, matching: find.byType(PersonCard)))
+        .marriedIn;
+    expect(framed('ليلى النابلسي'), isTrue);
+    expect(framed('خديجة الشامي'), isTrue);
+    expect(framed('عائشة الحلبي'), isTrue);
+    expect(framed('محمد الحسني'), isFalse);
+    expect(framed('مريم الحسني'), isFalse);
   });
 }

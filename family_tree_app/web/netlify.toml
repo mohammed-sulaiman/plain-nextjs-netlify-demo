@@ -1,0 +1,16 @@
+# Netlify config for the prebuilt Flutter web app (copied into build/web).
+# Deploy the contents of build/web as-is: there is no build step on Netlify.
+[build]
+  publish = "."
+  command = "echo 'prebuilt Flutter web app'"
+
+# Engine files (CanvasKit / Skwasm) only change when Flutter is upgraded.
+[[headers]]
+  for = "/canvaskit/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

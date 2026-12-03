@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="ar" dir="rtl">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,7 +18,16 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="شجرة العائلة: ارسم شجرة عائلتك وتعرّف على صلات القرابة. Family tree in Arabic and English.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2E7D6B">
+
+  <!-- Fonts for the first screen, fetched in parallel with the app instead
+       of after it starts. tool/build_web.sh warns if a path goes stale. -->
+  <link rel="preload" as="font" type="font/ttf" crossorigin
+        href="assets/assets/fonts/NotoSansArabic-Regular.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin
+        href="assets/fonts/fallback/Roboto-Regular.ttf">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -35,7 +44,7 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="family_tree">
+  <meta name="apple-mobile-web-app-title" content="شجرة العائلة">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -43,6 +52,36 @@
 
   <title>شجرة العائلة | Family Tree</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Shown instantly while the app (a few MB) downloads; removed on the
+       app's first frame. */
+    html, body { margin: 0; height: 100%; background: #F4FBF8; }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: #1F3B34; transition: opacity .3s ease;
+    }
+    #splash svg { width: 84px; height: 84px; }
+    #splash .title { font-size: 26px; font-weight: 700; }
+    #splash .sub { font-size: 15px; opacity: .75; }
+    #splash .bar {
+      width: 180px; height: 6px; border-radius: 3px; overflow: hidden;
+      background: #D3E8E1;
+    }
+    #splash .bar::after {
+      content: ""; display: block; width: 40%; height: 100%;
+      border-radius: 3px; background: #2E7D6B;
+      animation: slide 1.2s ease-in-out infinite;
+    }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #0F1513; }
+      #splash { color: #DDE5E1; }
+      #splash .bar { background: #24322D; }
+    }
+  </style>
 </head>
 <body>
   <!--
@@ -53,6 +92,22 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <div id="splash" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#2E7D6B" d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z"/>
+    </svg>
+    <div class="title">شجرة العائلة</div>
+    <div class="bar"></div>
+    <div class="sub">جارٍ التحميل… · Loading…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.style.opacity = '0';
+      setTimeout(function () { s.remove(); }, 350);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

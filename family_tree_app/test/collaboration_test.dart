@@ -169,8 +169,7 @@ void main() {
     );
     store.setFocus(ahmed.id);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('أحمد الحسني').first);
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.longPress(find.text('أحمد الحسني').first);
     await tester.pumpAndSettle();
     expect(find.text('عرض التفاصيل'), findsOneWidget);
     expect(find.text('تعديل'), findsNothing);
