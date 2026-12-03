@@ -4,7 +4,11 @@ import 'package:family_tree/main.dart';
 import 'package:family_tree/state/account.dart';
 import 'package:family_tree/state/settings_store.dart';
 import 'package:family_tree/state/tree_store.dart';
+import 'package:family_tree/logic/dates.dart';
+import 'package:family_tree/ui/screens/home_screen.dart';
+import 'package:family_tree/ui/screens/person_detail_screen.dart';
 import 'package:family_tree/ui/widgets/person_widgets.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,5 +210,36 @@ void main() {
     expect(framed('عائشة الحلبي'), isTrue);
     expect(framed('محمد الحسني'), isFalse);
     expect(framed('مريم الحسني'), isFalse);
+  });
+
+  testWidgets('every person\'s details open in every calendar mode',
+      (tester) async {
+    for (final mode in CalendarMode.values) {
+      final store = await pumpApp(tester, sample: true);
+      final settings = tester
+          .element(find.byType(HomeScreen))
+          .read<SettingsStore>()
+        ..cardFields = CardField.values.toSet();
+      settings.setCalendar(mode);
+      await tester.pumpAndSettle();
+      for (final p in store.data.persons.values.toList()) {
+        // The tree with every card field, focused on this person.
+        store.setFocus(p.id);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'tree ${p.givenName}');
+        // Their details page, scrolled to the end (timeline).
+        Navigator.of(tester.element(find.byType(HomeScreen))).push(
+            MaterialPageRoute(
+                builder: (_) => PersonDetailScreen(personId: p.id)));
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull,
+            reason: 'details ${p.givenName} ($mode)');
+        expect(find.text('الخط الزمني'), findsOneWidget);
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
+      }
+    }
   });
 }

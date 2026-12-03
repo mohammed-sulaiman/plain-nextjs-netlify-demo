@@ -17,6 +17,14 @@ import 'ui/screens/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In release builds Flutter draws a failed widget as a plain grey box.
+  // Show something people can act on instead (and still log the error).
+  if (kReleaseMode) {
+    ErrorWidget.builder = (details) {
+      debugPrint('Build error: ${details.exceptionAsString()}');
+      return const _ErrorBox();
+    };
+  }
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Noto Sans Arabic'],
         await rootBundle.loadString('assets/fonts/NotoSansArabic-OFL.txt'));
@@ -90,4 +98,25 @@ class FamilyTreeApp extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ErrorBox extends StatelessWidget {
+  const _ErrorBox();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+        color: Color(0xFFFFF4E5),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'تعذّر عرض هذا الجزء. ارجع وحاول مرة أخرى، وإن تكرر فأخبرنا.\n'
+              'Something went wrong showing this part. Go back and try again.',
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(color: Color(0xFF5D4037), fontSize: 14),
+            ),
+          ),
+        ),
+      );
 }
