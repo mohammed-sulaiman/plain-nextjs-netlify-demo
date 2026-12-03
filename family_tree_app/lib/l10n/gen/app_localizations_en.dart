@@ -725,6 +725,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get you => 'you';
 
   @override
+  String get fieldRelation => 'Relation to focus';
+
+  @override
+  String get focusSelf => 'Focus person';
+
+  @override
+  String get howToUse => 'How to use';
+
+  @override
+  String get guideTitle => 'How to read your family tree';
+
+  @override
+  String get guidePillSample => 'Grandfather';
+
+  @override
+  String get guideReadTitle => 'Reading the tree';
+
+  @override
+  String get guidePill =>
+      'The label at the top of each card says how that person is related to the focus person.';
+
+  @override
+  String get guideFocus =>
+      'The card with the thick green frame is the focus person. Generations above are ancestors, below are descendants.';
+
+  @override
+  String get guideMarriage => 'A line with a heart joins a married couple.';
+
+  @override
+  String get guideDivorce => 'A broken heart on a dashed line means divorce.';
+
+  @override
+  String get guideChildren =>
+      'The line going down from a heart leads to that couple’s children. Each couple has its own colour, so children of different marriages are easy to tell apart.';
+
+  @override
+  String get guideDashed =>
+      'A dashed line down means nursing (milk) or adoptive parents.';
+
+  @override
+  String get guideUseTitle => 'Using the app';
+
+  @override
+  String get guideTap =>
+      'Tap a person to see details or add relatives: father, mother, children, spouse, siblings.';
+
+  @override
+  String get guideDoubleTap =>
+      'Double-tap a person to make them the focus. All labels then show relations to them.';
+
+  @override
+  String get guidePan => 'Drag to move around; use + and − to zoom.';
+
+  @override
+  String get guideOptions =>
+      'Display options: choose what each card shows and how many generations appear.';
+
+  @override
+  String get guideCalculator =>
+      'Relationship calculator: pick any two people to see how they are related.';
+
+  @override
+  String get guideDone => 'Got it';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

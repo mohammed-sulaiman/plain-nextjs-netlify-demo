@@ -14,9 +14,11 @@ import '../../data/sample_data.dart';
 import '../../logic/gedcom.dart';
 import '../../models/models.dart';
 import '../../state/account.dart';
+import '../../state/settings_store.dart';
 import '../../state/tree_store.dart';
 import '../common.dart';
 import '../widgets/display_options.dart';
+import '../widgets/guide.dart';
 import '../widgets/person_widgets.dart';
 import '../widgets/tree_view.dart';
 import 'map_screen.dart';
@@ -43,7 +45,10 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     // Opened from an invite link: go straight to the join screen.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // First launch: explain how to read and use the tree.
+      if (!context.read<SettingsStore>().seenGuide) await showGuide(context);
+      if (!mounted) return;
       final account = context.read<AccountController>();
       final code = account.pendingInvite;
       if (code == null) return;
@@ -275,6 +280,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
         actions: [
+          IconButton(
+            tooltip: l.howToUse,
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => showGuide(context),
+          ),
           if (store.isCloud)
             IconButton(
               tooltip: l.shareTree,

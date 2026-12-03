@@ -8,9 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<TreeStore> pumpApp(WidgetTester tester, {Locale locale = const Locale('ar'), bool sample = false}) async {
+Future<TreeStore> pumpApp(WidgetTester tester,
+    {Locale locale = const Locale('ar'),
+    bool sample = false,
+    bool seenGuide = true}) async {
   SharedPreferences.setMockInitialValues({});
-  final settings = SettingsStore()..locale = locale;
+  final settings = SettingsStore()
+    ..locale = locale
+    ..seenGuide = seenGuide;
   final store = TreeStore(LocalTreeRepository());
   final account = AccountController(store);
   await tester.runAsync(() async {
@@ -95,5 +100,55 @@ void main() {
     await tester.tap(find.text('الإعدادات'));
     await tester.pumpAndSettle();
     expect(find.text('التقويم'), findsOneWidget);
+  });
+
+  testWidgets('first launch shows the guide, which can switch language',
+      (tester) async {
+    await pumpApp(tester, seenGuide: false);
+    expect(find.text('كيف تقرأ شجرة عائلتك'), findsOneWidget);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to read your family tree'), findsOneWidget);
+    await tester.ensureVisible(find.text('Got it'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to read your family tree'), findsNothing);
+    // It can be reopened from the help button.
+    await tester.tap(find.byTooltip('How to use'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to read your family tree'), findsOneWidget);
+  });
+
+  testWidgets('cards show the relation to the focus person', (tester) async {
+    final store = await pumpApp(tester, sample: true);
+    final ahmed =
+        store.data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
+    store.setFocus(ahmed.id);
+    await tester.pumpAndSettle();
+    for (final label in [
+      'المحور',
+      'الأب',
+      'الأم',
+      'الجد من جهة الأب',
+      'الجدة من جهة الأب',
+      'زوجة الجد من جهة الأب',
+      'والد الجد من جهة الأب',
+      'الأخت الشقيقة',
+      'الأخ الشقيق',
+      'الزوجة',
+      'الابن',
+      'الابنة',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+
+    // Changing the focus recomputes every label.
+    final mohammed =
+        store.data.persons.values.firstWhere((p) => p.givenName == 'محمد');
+    store.setFocus(mohammed.id);
+    await tester.pumpAndSettle();
+    expect(find.text('الحفيد'), findsOneWidget); // Yousef, Ahmed's son
+    expect(find.text('الحفيدة'), findsOneWidget); // Nour
   });
 }

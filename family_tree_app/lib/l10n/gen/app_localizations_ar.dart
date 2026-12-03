@@ -721,6 +721,70 @@ class AppLocalizationsAr extends AppLocalizations {
   String get you => 'أنت';
 
   @override
+  String get fieldRelation => 'صلة القرابة بالمحور';
+
+  @override
+  String get focusSelf => 'المحور';
+
+  @override
+  String get howToUse => 'طريقة الاستخدام';
+
+  @override
+  String get guideTitle => 'كيف تقرأ شجرة عائلتك';
+
+  @override
+  String get guidePillSample => 'الجد';
+
+  @override
+  String get guideReadTitle => 'قراءة الشجرة';
+
+  @override
+  String get guidePill => 'الكلمة أعلى كل بطاقة توضّح صلة هذا الشخص بالمحور.';
+
+  @override
+  String get guideFocus =>
+      'البطاقة ذات الإطار الأخضر العريض هي المحور. الأجيال أعلاه هم الآباء والأجداد، وأسفله الأبناء والأحفاد.';
+
+  @override
+  String get guideMarriage => 'الخط الذي يتوسطه قلب يربط بين زوجين.';
+
+  @override
+  String get guideDivorce => 'القلب المكسور على خط متقطع يعني الطلاق.';
+
+  @override
+  String get guideChildren =>
+      'الخط النازل من القلب يصل إلى أبناء هذين الزوجين. لكل زوجين لون خاص، فيسهل التمييز بين أبناء كل زواج.';
+
+  @override
+  String get guideDashed => 'الخط النازل المتقطع يعني صلة رضاعة أو كفالة.';
+
+  @override
+  String get guideUseTitle => 'استخدام التطبيق';
+
+  @override
+  String get guideTap =>
+      'اضغط على أي شخص لعرض تفاصيله أو إضافة أقاربه: الأب والأم والأبناء والزوج والإخوة.';
+
+  @override
+  String get guideDoubleTap =>
+      'اضغط مرتين على شخص ليصبح المحور، فتتغير كل الصلات لتُحسب بالنسبة له.';
+
+  @override
+  String get guidePan =>
+      'اسحب للتنقل في الشجرة، واستخدم + و − للتكبير والتصغير.';
+
+  @override
+  String get guideOptions =>
+      'خيارات العرض: اختر ما يظهر في كل بطاقة وعدد الأجيال المعروضة.';
+
+  @override
+  String get guideCalculator =>
+      'حاسبة القرابة: اختر أي شخصين لمعرفة صلة القرابة بينهما.';
+
+  @override
+  String get guideDone => 'فهمت';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

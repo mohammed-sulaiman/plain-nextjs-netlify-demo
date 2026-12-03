@@ -72,7 +72,10 @@ class _PersonAvatarState extends State<PersonAvatar> {
 double cardHeightFor(Set<CardField> fields) {
   var h = 16.0 + 26; // padding + name (+ slack)
   if (fields.contains(CardField.photo)) h += 62;
-  final textFields = fields.where((f) => f != CardField.photo).length;
+  if (fields.contains(CardField.relation)) h += 30;
+  final textFields = fields
+      .where((f) => f != CardField.photo && f != CardField.relation)
+      .length;
   h += textFields * 17;
   return h;
 }
@@ -82,6 +85,9 @@ const double cardWidth = 156;
 class PersonCard extends StatelessWidget {
   final Person person;
   final bool isFocus;
+
+  /// How this person is related to the focus person, e.g. "الأب".
+  final String? relationLabel;
   final VoidCallback? onTap;
   final VoidCallback? onDoubleTap;
 
@@ -89,6 +95,7 @@ class PersonCard extends StatelessWidget {
     super.key,
     required this.person,
     this.isFocus = false,
+    this.relationLabel,
     this.onTap,
     this.onDoubleTap,
   });
@@ -108,6 +115,7 @@ class PersonCard extends StatelessWidget {
       String? t;
       switch (f) {
         case CardField.photo:
+        case CardField.relation:
           continue;
         case CardField.lineage:
           final lin = lineageOf(context, data, p.id, depth: 2, family: false);
@@ -136,7 +144,7 @@ class PersonCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: p.displayName,
+      label: [p.displayName, ?relationLabel].join('، '),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -160,6 +168,31 @@ class PersonCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (fields.contains(CardField.relation))
+                  Container(
+                    height: 24,
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: isFocus
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.surface.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      relationLabel ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: isFocus
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
                 if (fields.contains(CardField.photo)) ...[
                   Stack(
                     clipBehavior: Clip.none,

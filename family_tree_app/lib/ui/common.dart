@@ -77,6 +77,7 @@ String relativeTypeLabel(AppLocalizations l, RelativeType t) => switch (t) {
     };
 
 String cardFieldLabel(AppLocalizations l, CardField f) => switch (f) {
+      CardField.relation => l.fieldRelation,
       CardField.photo => l.fieldPhoto,
       CardField.lineage => l.fieldLineage,
       CardField.age => l.fieldAge,
