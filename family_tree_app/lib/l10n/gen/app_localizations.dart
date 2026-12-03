@@ -1484,6 +1484,120 @@ abstract class AppLocalizations {
   /// **'you'**
   String get you;
 
+  /// No description provided for @fieldRelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation to focus'**
+  String get fieldRelation;
+
+  /// No description provided for @focusSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus person'**
+  String get focusSelf;
+
+  /// No description provided for @howToUse.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get howToUse;
+
+  /// No description provided for @guideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to read your family tree'**
+  String get guideTitle;
+
+  /// No description provided for @guidePillSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandfather'**
+  String get guidePillSample;
+
+  /// No description provided for @guideReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the tree'**
+  String get guideReadTitle;
+
+  /// No description provided for @guidePill.
+  ///
+  /// In en, this message translates to:
+  /// **'The label at the top of each card says how that person is related to the focus person.'**
+  String get guidePill;
+
+  /// No description provided for @guideFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'The card with the thick green frame is the focus person. Generations above are ancestors, below are descendants.'**
+  String get guideFocus;
+
+  /// No description provided for @guideMarriage.
+  ///
+  /// In en, this message translates to:
+  /// **'A line with a heart joins a married couple.'**
+  String get guideMarriage;
+
+  /// No description provided for @guideDivorce.
+  ///
+  /// In en, this message translates to:
+  /// **'A broken heart on a dashed line means divorce.'**
+  String get guideDivorce;
+
+  /// No description provided for @guideChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'The line going down from a heart leads to that couple’s children. Each couple has its own colour, so children of different marriages are easy to tell apart.'**
+  String get guideChildren;
+
+  /// No description provided for @guideDashed.
+  ///
+  /// In en, this message translates to:
+  /// **'A dashed line down means nursing (milk) or adoptive parents.'**
+  String get guideDashed;
+
+  /// No description provided for @guideUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the app'**
+  String get guideUseTitle;
+
+  /// No description provided for @guideTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a person to see details or add relatives: father, mother, children, spouse, siblings.'**
+  String get guideTap;
+
+  /// No description provided for @guideDoubleTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap a person to make them the focus. All labels then show relations to them.'**
+  String get guideDoubleTap;
+
+  /// No description provided for @guidePan.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move around; use + and − to zoom.'**
+  String get guidePan;
+
+  /// No description provided for @guideOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Display options: choose what each card shows and how many generations appear.'**
+  String get guideOptions;
+
+  /// No description provided for @guideCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Relationship calculator: pick any two people to see how they are related.'**
+  String get guideCalculator;
+
+  /// No description provided for @guideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get guideDone;
+
   /// No description provided for @ageYears.
   ///
   /// In en, this message translates to:

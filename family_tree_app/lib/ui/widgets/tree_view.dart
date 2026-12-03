@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/kinship.dart';
+import '../../logic/relationship_names.dart';
 import '../../logic/tree_layout.dart';
 import '../../models/models.dart';
 import '../../state/settings_store.dart';
 import '../../state/tree_store.dart';
+import '../common.dart';
 import 'person_widgets.dart';
 
 /// Pan/zoom family tree centred on the focus person.
@@ -67,13 +70,20 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     final scale = fit
         ? fitScale.clamp(0.55, 1.0)
         : _controller.value.getMaxScaleOnAxis().clamp(0.5, 1.2);
-    final yFactor = fit && fitScale >= 0.55 ? 2.0 : 2.6;
+    // Centre the focus person, but never leave the start of the tree cut
+    // off (e.g. the top generation above the screen) when there is room.
+    double axis(double viewport, double content, double focusCenter,
+        double factor) {
+      final w = content * scale;
+      if (w <= viewport) return (viewport - w) / 2;
+      final t = viewport / factor - focusCenter * scale;
+      return t.clamp(viewport - w, 0.0);
+    }
+
     final target = Matrix4.identity()
       ..translateByDouble(
-          _viewport.width / 2 - rect.center.dx * scale,
-          fit && fitScale >= 0.55
-              ? (_viewport.height - layout.size.height * scale) / 2
-              : _viewport.height / yFactor - rect.center.dy * scale,
+          axis(_viewport.width, layout.size.width, rect.center.dx, 2),
+          axis(_viewport.height, layout.size.height, rect.center.dy, 2.6),
           0,
           1)
       ..scaleByDouble(scale, scale, 1, 1);
@@ -104,10 +114,13 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final cardSize = Size(cardWidth, cardHeightFor(settings.cardFields));
     final layout = TreeLayoutEngine(store.data,
-            scope: settings.scope, cardSize: cardSize)
+            scope: settings.scope, cardSize: cardSize, spouseGap: 44)
         .layout(focus, rtl: rtl);
     _layout = layout;
     final colors = Theme.of(context).colorScheme;
+    final labels = settings.cardFields.contains(CardField.relation)
+        ? relationLabels(context, store.data, focus, layout.positions.keys)
+        : const <String, String>{};
 
     return LayoutBuilder(builder: (context, constraints) {
       _viewport = constraints.biggest;
@@ -135,7 +148,8 @@ class FamilyTreeViewState extends State<FamilyTreeView>
               children: [
                 Positioned.fill(
                   child: CustomPaint(
-                    painter: _EdgePainter(layout, colors),
+                    painter: _EdgePainter(layout, colors,
+                        Theme.of(context).scaffoldBackgroundColor),
                   ),
                 ),
                 for (final e in layout.positions.entries)
@@ -148,6 +162,7 @@ class FamilyTreeViewState extends State<FamilyTreeView>
                     child: PersonCard(
                       person: store.data[e.key]!,
                       isFocus: e.key == focus,
+                      relationLabel: labels[e.key],
                       onTap: () => widget.onPersonTap(e.key),
                       onDoubleTap: () => widget.onPersonDoubleTap(e.key),
                     ),
@@ -161,72 +176,147 @@ class FamilyTreeViewState extends State<FamilyTreeView>
   }
 }
 
+/// "Father", "Aunt", … for every visible person, relative to [focus].
+Map<String, String> relationLabels(BuildContext context, FamilyData data,
+    String focus, Iterable<String> ids) {
+  final l = context.l10n;
+  final namer = RelationshipNamer.forLocale(
+      Localizations.localeOf(context).languageCode);
+  final calc = KinshipCalculator(data);
+  final res = <String, String>{};
+  for (final id in ids) {
+    if (id == focus) {
+      res[id] = l.focusSelf;
+      continue;
+    }
+    final r = calc.relation(focus, id);
+    if (r.type == RelationType.none) continue;
+    // Long descriptions of distant relatives: keep the first part on cards.
+    res[id] = namer.name(r, data).split(' — ').first;
+  }
+  return res;
+}
+
+/// Each couple (or single parent) gets its own line colour, so that the
+/// children of a man's first and second marriage can be told apart.
+const _familyPalette = [
+  Color(0xFF2E7D6B),
+  Color(0xFFC2185B),
+  Color(0xFF1565C0),
+  Color(0xFFEF6C00),
+  Color(0xFF6A1B9A),
+  Color(0xFF00838F),
+  Color(0xFF5D4037),
+];
+
 class _EdgePainter extends CustomPainter {
   final TreeLayout layout;
   final ColorScheme colors;
-  _EdgePainter(this.layout, this.colors);
+  final Color background;
+  _EdgePainter(this.layout, this.colors, this.background);
+
+  static const _heartRadius = 13.0;
+
+  /// Centre of the heart drawn between two spouses (if both are shown).
+  Offset? _coupleCenter(List<String> parents) {
+    if (parents.length < 2) return null;
+    final a = layout.rectOf(parents[0]), b = layout.rectOf(parents[1]);
+    if ((a.center.dy - b.center.dy).abs() > 1) return null;
+    final left = a.left < b.left ? a : b;
+    final right = a.left < b.left ? b : a;
+    return Offset((left.right + right.left) / 2, left.center.dy);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final line = Paint()
-      ..color = colors.outline
-      ..strokeWidth = 1.8
-      ..style = PaintingStyle.stroke;
-    final spouse = Paint()
-      ..color = colors.tertiary
-      ..strokeWidth = 2.4
-      ..style = PaintingStyle.stroke;
-    final special = Paint()
-      ..color = colors.secondary
-      ..strokeWidth = 1.8
-      ..style = PaintingStyle.stroke;
+    // ---- parent → children lines, one colour per family
+    final familyKeys = <String>[];
+    for (final e in layout.familyEdges) {
+      final key = ([...e.parents]..sort()).join('|');
+      if (!familyKeys.contains(key)) familyKeys.add(key);
+    }
+    for (final e in layout.familyEdges) {
+      final key = ([...e.parents]..sort()).join('|');
+      final color =
+          _familyPalette[familyKeys.indexOf(key) % _familyPalette.length];
+      final paint = Paint()
+        ..color = color
+        ..strokeWidth = 2.4
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round;
+      final child = layout.rectOf(e.child);
+      final parents = e.parents.map(layout.rectOf).toList();
+      final couple = _coupleCenter(e.parents);
+      final anchor = couple != null
+          ? couple.translate(0, _heartRadius)
+          : parents.first.bottomCenter;
+      final parentBottom = parents.first.bottom;
+      final midY = parentBottom + (child.top - parentBottom) / 2;
+      final pts = [
+        anchor,
+        Offset(anchor.dx, midY),
+        Offset(child.center.dx, midY),
+        child.topCenter,
+      ];
+      if (e.kind == ParentKind.biological) {
+        final path = Path()..moveTo(pts[0].dx, pts[0].dy);
+        for (final p in pts.skip(1)) {
+          path.lineTo(p.dx, p.dy);
+        }
+        canvas.drawPath(path, paint);
+      } else {
+        // Dashed for milk (nursing) and adoptive links.
+        for (var i = 0; i < pts.length - 1; i++) {
+          _dashed(canvas, pts[i], pts[i + 1], paint);
+        }
+      }
+      // Small arrow head into the child card.
+      canvas.drawPath(
+          Path()
+            ..moveTo(child.center.dx - 5, child.top - 7)
+            ..lineTo(child.center.dx, child.top - 1)
+            ..lineTo(child.center.dx + 5, child.top - 7),
+          paint);
+    }
 
+    // ---- marriages: a line with a heart in the middle
+    final spousePaint = Paint()
+      ..color = colors.tertiary
+      ..strokeWidth = 2.6
+      ..style = PaintingStyle.stroke;
     for (final e in layout.spouseEdges) {
       final ra = layout.rectOf(e.a), rb = layout.rectOf(e.b);
       final left = ra.left < rb.left ? ra : rb;
       final right = ra.left < rb.left ? rb : ra;
       final y = left.center.dy;
       final p1 = Offset(left.right, y), p2 = Offset(right.left, y);
-      if (e.status == UnionStatus.married) {
-        canvas.drawLine(p1, p2, spouse);
-        canvas.drawLine(p1.translate(0, 5), p2.translate(0, 5), spouse);
+      final married = e.status == UnionStatus.married;
+      if (married) {
+        canvas.drawLine(p1, p2, spousePaint);
       } else {
-        _dashed(canvas, p1, p2, spouse);
+        _dashed(canvas, p1, p2, spousePaint);
       }
-    }
-
-    for (final e in layout.familyEdges) {
-      final child = layout.rectOf(e.child);
-      final parents = e.parents.map(layout.rectOf).toList();
-      Offset anchor;
-      if (parents.length >= 2) {
-        // Midpoint of the couple's marriage line.
-        final xs = parents.map((r) => r.center.dx).toList()..sort();
-        anchor = Offset((xs.first + xs.last) / 2, parents.first.center.dy + 2.5);
-      } else {
-        anchor = parents.first.bottomCenter;
-      }
-      final parentBottom = parents.first.bottom;
-      final midY = parentBottom + (child.top - parentBottom) / 2;
-      final path = Path()
-        ..moveTo(anchor.dx, anchor.dy)
-        ..lineTo(anchor.dx, midY)
-        ..lineTo(child.center.dx, midY)
-        ..lineTo(child.center.dx, child.top);
-      if (e.kind == ParentKind.biological) {
-        canvas.drawPath(path, line);
-      } else {
-        // Dashed for adoptive / milk links.
-        final pts = [
-          anchor,
-          Offset(anchor.dx, midY),
-          Offset(child.center.dx, midY),
-          child.topCenter,
-        ];
-        for (var i = 0; i < pts.length - 1; i++) {
-          _dashed(canvas, pts[i], pts[i + 1], special);
-        }
-      }
+      final c = Offset((p1.dx + p2.dx) / 2, y);
+      canvas.drawCircle(c, _heartRadius, Paint()..color = background);
+      canvas.drawCircle(c, _heartRadius, spousePaint);
+      final icon = switch (e.status) {
+        UnionStatus.married => Icons.favorite,
+        UnionStatus.divorced => Icons.heart_broken,
+        UnionStatus.widowed => Icons.favorite_border,
+      };
+      final tp = TextPainter(
+        text: TextSpan(
+          text: String.fromCharCode(icon.codePoint),
+          style: TextStyle(
+            fontFamily: icon.fontFamily,
+            package: icon.fontPackage,
+            fontSize: 15,
+            color: colors.tertiary,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
     }
   }
 
@@ -245,5 +335,7 @@ class _EdgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _EdgePainter old) =>
-      old.layout != layout || old.colors != colors;
+      old.layout != layout ||
+      old.colors != colors ||
+      old.background != background;
 }

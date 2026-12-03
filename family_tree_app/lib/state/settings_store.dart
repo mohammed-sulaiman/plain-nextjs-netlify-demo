@@ -8,6 +8,8 @@ import '../logic/tree_layout.dart';
 
 /// Fields that can be shown on each person's card in the tree view.
 enum CardField {
+  /// How the person is related to the focus person ("father", "aunt" …).
+  relation,
   photo,
   lineage,
   age,
@@ -26,8 +28,16 @@ class SettingsStore extends ChangeNotifier {
   Locale? locale;
   CalendarMode calendar = CalendarMode.both;
   ThemeMode themeMode = ThemeMode.system;
-  Set<CardField> cardFields = {CardField.photo, CardField.age, CardField.residence};
+  Set<CardField> cardFields = {
+    CardField.relation,
+    CardField.photo,
+    CardField.age,
+    CardField.residence,
+  };
   TreeScope scope = const TreeScope();
+
+  /// Whether the "how to use" guide was shown on first launch.
+  bool seenGuide = false;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -47,6 +57,10 @@ class SettingsStore extends ChangeNotifier {
           .toSet();
       scope = TreeScope.fromJson(
           Map<String, dynamic>.from(j['scope'] as Map? ?? {}));
+      seenGuide = j['seenGuide'] as bool? ?? false;
+      // Settings saved before version 2 predate the relation label: turn it
+      // on, it's the main way to read the tree.
+      if ((j['version'] as int? ?? 1) < 2) cardFields.add(CardField.relation);
     } catch (_) {}
   }
 
@@ -56,10 +70,12 @@ class SettingsStore extends ChangeNotifier {
     await prefs.setString(
         _key,
         jsonEncode({
+          'version': 2,
           'locale': locale?.languageCode,
           'calendar': calendar.name,
           'theme': themeMode.name,
           'cardFields': cardFields.map((f) => f.name).toList(),
+          'seenGuide': seenGuide,
           'scope': scope.toJson(),
         }));
   }
@@ -82,6 +98,12 @@ class SettingsStore extends ChangeNotifier {
   void toggleField(CardField f, bool on) {
     cardFields = {...cardFields};
     on ? cardFields.add(f) : cardFields.remove(f);
+    _save();
+  }
+
+  void markGuideSeen() {
+    if (seenGuide) return;
+    seenGuide = true;
     _save();
   }
 

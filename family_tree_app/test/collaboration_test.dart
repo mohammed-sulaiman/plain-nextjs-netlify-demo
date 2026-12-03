@@ -147,7 +147,9 @@ void main() {
 
   testWidgets('viewer sees no editing controls', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final settings = SettingsStore()..locale = const Locale('ar');
+    final settings = SettingsStore()
+      ..locale = const Locale('ar')
+      ..seenGuide = true;
     final store = TreeStore(FakeRepository(sampleFamily(), editable: false));
     final account = AccountController(store);
     await tester.runAsync(store.load);
