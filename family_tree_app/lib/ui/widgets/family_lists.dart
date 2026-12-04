@@ -24,6 +24,22 @@ String summaryGroupLabel(AppLocalizations l, SummaryGroup g) => switch (g) {
   SummaryGroup.nephewsNieces => l.groupNephewsNieces,
 };
 
+/// "Siblings", or "Siblings (Ikram)" for the family of another focus
+/// person.
+String groupTitle(BuildContext context, LayoutGroup group) {
+  final store = context.read<TreeStore>();
+  final label = summaryGroupLabel(context.l10n, group.group);
+  if (group.owner == store.focusId) return label;
+  return '$label (${store.data[group.owner]?.givenName ?? ''})';
+}
+
+/// Title of the group a [groupKey] names, for the "fold back" chips.
+String groupKeyTitle(BuildContext context, String key) {
+  final i = key.lastIndexOf('|');
+  final g = SummaryGroup.values.byName(key.substring(i + 1));
+  return groupTitle(context, LayoutGroup(key.substring(0, i), g, const [], const []));
+}
+
 /// Same colours as the card frames of each part of the family.
 FamilyBranch groupBranch(SummaryGroup g) => switch (g) {
   SummaryGroup.parents || SummaryGroup.grandparents => FamilyBranch.ancestor,
@@ -120,7 +136,7 @@ class GroupListCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        summaryGroupLabel(l, group.group),
+                        groupTitle(context, group),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -142,7 +158,7 @@ class GroupListCard extends StatelessWidget {
                       color: color,
                       icon: const Icon(Icons.unfold_more),
                       onPressed: () =>
-                          store.setGroupExpanded(group.group, true),
+                          store.setGroupExpanded(group.key, true),
                     ),
                   ],
                 ),
@@ -209,7 +225,7 @@ Future<void> showGroupSheet(
           children: [
             ListTile(
               title: Text(
-                '${summaryGroupLabel(l, group.group)} (${group.members.length})',
+                '${groupTitle(context, group)} (${group.members.length})',
                 style: Theme.of(sheet).textTheme.titleMedium
                     ?.copyWith(color: color, fontWeight: FontWeight.w800),
               ),
@@ -218,7 +234,7 @@ Future<void> showGroupSheet(
                 label: Text(l.expandInTree),
                 onPressed: () {
                   Navigator.pop(sheet);
-                  store.setGroupExpanded(group.group, true);
+                  store.setGroupExpanded(group.key, true);
                 },
               ),
             ),

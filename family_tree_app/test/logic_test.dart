@@ -47,7 +47,10 @@ void main() {
       expect(nameAr(id('أحمد'), id('سالم')), 'ابن العم');
       expect(nameAr(id('هالة', 'الخطيب'), id('أحمد')), 'ابن الخال');
       expect(nameEn(id('أحمد'), id('سالم')), 'First cousin (paternal)');
-      expect(nameEn(id('يوسف'), id('سالم')), 'First cousin once removed (paternal)');
+      expect(
+        nameEn(id('يوسف'), id('سالم')),
+        'First cousin once removed (paternal)',
+      );
       expect(nameAr(id('عمر'), id('يوسف')), 'حفيد الأخ');
     });
 
@@ -67,7 +70,10 @@ void main() {
       expect(k.coefficientOfRelationship(id('محمد'), id('زيد')), 0.25);
       expect(k.coefficientOfRelationship(id('أحمد'), id('عمر')), 0.25);
       expect(k.coefficientOfRelationship(id('أحمد'), id('سالم')), 0.125);
-      expect(k.coefficientOfRelationship(id('أحمد'), id('ليلى', 'النابلسي')), 0);
+      expect(
+        k.coefficientOfRelationship(id('أحمد'), id('ليلى', 'النابلسي')),
+        0,
+      );
     });
 
     test('milk links do not count genetically', () {
@@ -83,7 +89,10 @@ void main() {
       final r = m(id('أحمد'), id('سارة'));
       expect(r.status, MahramStatus.mahram);
       expect(r.reason, MahramReason.blood);
-      expect(m(id('أحمد'), id('هالة', 'الخطيب')).status, MahramStatus.notMahram);
+      expect(
+        m(id('أحمد'), id('هالة', 'الخطيب')).status,
+        MahramStatus.notMahram,
+      );
       expect(m(id('أحمد'), id('نور')).reason, MahramReason.blood);
     });
 
@@ -93,12 +102,21 @@ void main() {
       expect(r.status, MahramStatus.mahram);
       expect(r.reason, MahramReason.milk);
       // ...but not Ahmed's (Khaled's brother).
-      expect(m(id('أحمد'), id('هالة', 'الخطيب')).status, MahramStatus.notMahram);
+      expect(
+        m(id('أحمد'), id('هالة', 'الخطيب')).status,
+        MahramStatus.notMahram,
+      );
     });
 
     test('marriage', () {
-      expect(m(id('محمد'), id('ليلى', 'النابلسي')).reason, MahramReason.marriage);
-      expect(m(id('ليلى', 'النابلسي'), id('محمد')).reason, MahramReason.marriage);
+      expect(
+        m(id('محمد'), id('ليلى', 'النابلسي')).reason,
+        MahramReason.marriage,
+      );
+      expect(
+        m(id('ليلى', 'النابلسي'), id('محمد')).reason,
+        MahramReason.marriage,
+      );
       final step = m(id('محمد'), id('عائشة', 'الحلبي'));
       expect(step.reason, MahramReason.marriage);
       expect(step.requiresConsummation, isFalse);
@@ -140,16 +158,30 @@ void main() {
         s.group: s.ids.map((x) => d[x]!.givenName).toSet(),
     };
     expect(sections[SummaryGroup.maternalUnclesAunts], {'محمد', 'عمر', 'زيد'});
-    expect(sections[SummaryGroup.maternalCousins], {'أحمد', 'مريم', 'خالد', 'سالم'});
+    expect(sections[SummaryGroup.maternalCousins], {
+      'أحمد',
+      'مريم',
+      'خالد',
+      'سالم',
+    });
   });
 
   test('lineage', () {
-    expect(lineage(d, id('نور'), sonWord: 'بن', daughterWord: 'بنت'),
-        'نور بنت أحمد بن محمد بن علي بن حسن الحسني');
     expect(
-        lineage(d, id('أحمد'),
-            sonWord: 'bin', daughterWord: 'bint', depth: 1, includeFamilyName: false),
-        'أحمد bin محمد');
+      lineage(d, id('نور'), sonWord: 'بن', daughterWord: 'بنت'),
+      'نور بنت أحمد بن محمد بن علي بن حسن الحسني',
+    );
+    expect(
+      lineage(
+        d,
+        id('أحمد'),
+        sonWord: 'bin',
+        daughterWord: 'bint',
+        depth: 1,
+        includeFamilyName: false,
+      ),
+      'أحمد bin محمد',
+    );
   });
 
   test('family branches seen from the focus person', () {
@@ -186,10 +218,13 @@ void main() {
     expect(isMarriedIn(d, id('هالة', 'الخطيب')), isFalse);
 
     // A top couple with no parents: the husband is the family line.
-    final top = FamilyData(persons: {
-      'h': const Person(id: 'h', givenName: 'H', gender: Gender.male),
-      'w': const Person(id: 'w', givenName: 'W', gender: Gender.female),
-    }, unions: [const Union(id: 'u', partnerA: 'h', partnerB: 'w')]);
+    final top = FamilyData(
+      persons: {
+        'h': const Person(id: 'h', givenName: 'H', gender: Gender.male),
+        'w': const Person(id: 'w', givenName: 'W', gender: Gender.female),
+      },
+      unions: [const Union(id: 'u', partnerA: 'h', partnerB: 'w')],
+    );
     expect(isMarriedIn(top, 'h'), isFalse);
     expect(isMarriedIn(top, 'w'), isTrue);
   });
@@ -207,8 +242,7 @@ void main() {
     expect(noor.birthDate, DateTime(2015, 3, 14));
     expect(noor.residences.first.lat, closeTo(25.2048, 1e-6));
     final k2 = KinshipCalculator(back);
-    final ahmed = back.persons.values
-        .lastWhere((p) => p.givenName == 'أحمد');
+    final ahmed = back.persons.values.lastWhere((p) => p.givenName == 'أحمد');
     final salem = back.persons.values.firstWhere((p) => p.givenName == 'سالم');
     expect(ar.name(k2.relation(ahmed.id, salem.id), back), 'ابن العم');
   });
@@ -252,21 +286,27 @@ void main() {
   group('layout', () {
     test('no overlapping cards and generations stacked', () {
       for (final focus in d.persons.keys) {
-        final layout = TreeLayoutEngine(d,
-                scope: const TreeScope(showUnclesAunts: true))
-            .layout(focus);
+        final layout = TreeLayoutEngine(
+          d,
+          scope: const TreeScope(showUnclesAunts: true),
+        ).layout(focus);
         expect(layout.positions.containsKey(focus), isTrue);
         final rects = layout.positions.keys.map(layout.rectOf).toList();
         for (var i = 0; i < rects.length; i++) {
           for (var j = i + 1; j < rects.length; j++) {
-            expect(rects[i].overlaps(rects[j]), isFalse,
-                reason: 'cards overlap with focus ${d[focus]!.givenName}');
+            expect(
+              rects[i].overlaps(rects[j]),
+              isFalse,
+              reason: 'cards overlap with focus ${d[focus]!.givenName}',
+            );
           }
         }
         for (final e in layout.familyEdges) {
           for (final p in e.parents) {
-            expect(layout.positions[p]!.dy < layout.positions[e.child]!.dy,
-                isTrue);
+            expect(
+              layout.positions[p]!.dy < layout.positions[e.child]!.dy,
+              isTrue,
+            );
           }
         }
       }
@@ -290,33 +330,54 @@ void main() {
     });
 
     test('siblings and uncles/aunts can be folded into list cards', () {
-      final folded =
-          TreeLayoutEngine(d, fold: foldableGroups).layout(id('أحمد'));
-      final sibs = folded.groups[groupNodeId(SummaryGroup.siblings)]!;
-      final paternal =
-          folded.groups[groupNodeId(SummaryGroup.paternalUnclesAunts)]!;
+      final folded = TreeLayoutEngine(
+        d,
+        fold: foldableGroups,
+      ).layout(id('أحمد'));
+      final sibs =
+          folded.groups[groupNodeId(id('أحمد'), SummaryGroup.siblings)]!;
+      final paternal = folded
+          .groups[groupNodeId(id('أحمد'), SummaryGroup.paternalUnclesAunts)]!;
       expect(sibs.members, [id('مريم'), id('خالد')]);
-      expect(paternal.members.map((m) => d[m]!.givenName),
-          ['سارة', 'عمر', 'زيد']);
+      expect(paternal.members.map((m) => d[m]!.givenName), [
+        'سارة',
+        'عمر',
+        'زيد',
+      ]);
       // Folded people are not cards; the list card sits in their row.
       expect(folded.positions.containsKey(id('عمر')), isFalse);
       expect(folded.positions.containsKey(id('مريم')), isFalse);
-      expect(folded.generation[groupNodeId(SummaryGroup.siblings)], 0);
       expect(
-          folded.generation[groupNodeId(SummaryGroup.paternalUnclesAunts)], -1);
+        folded.generation[groupNodeId(id('أحمد'), SummaryGroup.siblings)],
+        0,
+      );
+      expect(
+        folded.generation[groupNodeId(
+          id('أحمد'),
+          SummaryGroup.paternalUnclesAunts,
+        )],
+        -1,
+      );
       // Connected to their parents like people.
       expect(
-          folded.familyEdges.any((e) =>
-              e.child == groupNodeId(SummaryGroup.paternalUnclesAunts) &&
-              e.parents.contains(id('علي'))),
-          isTrue);
+        folded.familyEdges.any(
+          (e) =>
+              e.child ==
+                  groupNodeId(id('أحمد'), SummaryGroup.paternalUnclesAunts) &&
+              e.parents.contains(id('علي')),
+        ),
+        isTrue,
+      );
       // Uncles on the father's side, beside him (not past the mother).
       final father = folded.rectOf(id('محمد'));
       final mother = folded.rectOf(id('خديجة', 'الشامي'));
-      final pg =
-          folded.rectOf(groupNodeId(SummaryGroup.paternalUnclesAunts));
-      expect((pg.center.dx - father.center.dx).abs(),
-          lessThan((pg.center.dx - mother.center.dx).abs()));
+      final pg = folded.rectOf(
+        groupNodeId(id('أحمد'), SummaryGroup.paternalUnclesAunts),
+      );
+      expect(
+        (pg.center.dx - father.center.dx).abs(),
+        lessThan((pg.center.dx - mother.center.dx).abs()),
+      );
       // No overlaps, and narrower than the unfolded tree.
       final rects = folded.positions.keys.map(folded.rectOf).toList();
       for (var i = 0; i < rects.length; i++) {
@@ -328,20 +389,25 @@ void main() {
       expect(folded.size.width, lessThan(full.size.width));
 
       // Opening one group shows its people; the others stay folded.
-      final open = TreeLayoutEngine(d,
-              fold: foldableGroups
-                  .difference({SummaryGroup.paternalUnclesAunts}))
-          .layout(id('أحمد'));
+      final open = TreeLayoutEngine(
+        d,
+        fold: foldableGroups,
+        expanded: {groupKey(id('أحمد'), SummaryGroup.paternalUnclesAunts)},
+      ).layout(id('أحمد'));
       expect(open.positions.containsKey(id('عمر')), isTrue);
-      expect(open.groups.containsKey(groupNodeId(SummaryGroup.siblings)),
-          isTrue);
+      expect(
+        open.groups.containsKey(groupNodeId(id('أحمد'), SummaryGroup.siblings)),
+        isTrue,
+      );
     });
 
-    test('couples and different families get a wider gap than siblings',
-        () {
-      final layout =
-          TreeLayoutEngine(d, unitGap: 40, familyGap: 110, spouseGap: 44)
-              .layout(id('أحمد'));
+    test('couples and different families get a wider gap than siblings', () {
+      final layout = TreeLayoutEngine(
+        d,
+        unitGap: 40,
+        familyGap: 110,
+        spouseGap: 44,
+      ).layout(id('أحمد'));
       double gap(String a, String b) {
         final ra = layout.rectOf(a), rb = layout.rectOf(b);
         return ra.left < rb.left ? rb.left - ra.right : ra.left - rb.right;
@@ -351,18 +417,94 @@ void main() {
       expect(gap(id('خالد'), id('مريم')), closeTo(40, 0.5));
       // Maryam next to the couple Ahmed + Laila: family gap.
       final m = layout.rectOf(id('مريم'));
-      final couple = [id('أحمد'), id('ليلى', 'النابلسي')]
-          .map(layout.rectOf)
-          .reduce((a, b) => a.expandToInclude(b));
+      final couple = [
+        id('أحمد'),
+        id('ليلى', 'النابلسي'),
+      ].map(layout.rectOf).reduce((a, b) => a.expandToInclude(b));
       final g = m.left < couple.left
           ? couple.left - m.right
           : m.left - couple.right;
       expect(g, greaterThanOrEqualTo(110 - 0.5));
     });
 
+    test('the families of extra focus people are folded too', () {
+      // Layla (Ahmed's wife) as a second focus, with her parents and
+      // six brothers and sisters.
+      final data = sampleFamily();
+      final ahmed = data.persons.values
+          .lastWhere((p) => p.givenName == 'أحمد')
+          .id;
+      final layla = data.persons.values
+          .firstWhere((p) => p.givenName == 'ليلى')
+          .id;
+      void person(String id, int year) => data.persons[id] = Person(
+        id: id,
+        givenName: id,
+        birthDate: DateTime(year),
+      );
+      void child(String c, String p) =>
+          data.links.add(ParentLink(id: '$c-$p', parentId: p, childId: c));
+      person('lf', 1950);
+      person('lm', 1955);
+      for (final p in ['lf', 'lm']) {
+        child(layla, p);
+      }
+      for (var i = 0; i < 6; i++) {
+        person('s$i', 1980 + i);
+        child('s$i', 'lf');
+        child('s$i', 'lm');
+      }
+      final full = TreeLayoutEngine(data).layout(ahmed, extraFocus: {layla});
+      final folded = TreeLayoutEngine(
+        data,
+        fold: foldableGroups,
+      ).layout(ahmed, extraFocus: {layla});
+      final hers = folded.groups[groupNodeId(layla, SummaryGroup.siblings)]!;
+      expect(hers.members.length, 6);
+      expect(folded.positions.containsKey('s0'), isFalse);
+      // Connected to her parents, on her row.
+      expect(folded.generation[groupNodeId(layla, SummaryGroup.siblings)], 0);
+      expect(
+        folded.familyEdges.any(
+          (e) =>
+              e.child == groupNodeId(layla, SummaryGroup.siblings) &&
+              e.parents.contains('lf'),
+        ),
+        isTrue,
+      );
+      // Opening her siblings only shows them as cards.
+      final open = TreeLayoutEngine(
+        data,
+        fold: foldableGroups,
+        expanded: {groupKey(layla, SummaryGroup.siblings)},
+      ).layout(ahmed, extraFocus: {layla});
+      expect(open.positions.containsKey('s0'), isTrue);
+      expect(
+        open.groups.containsKey(groupNodeId(ahmed, SummaryGroup.siblings)),
+        isTrue,
+      );
+      // Everyone is still there, as a card or in exactly one list.
+      final listed = [for (final g in folded.groups.values) ...g.members];
+      expect(listed.toSet().length, listed.length);
+      // (Spouses of folded people are not drawn.)
+      final got = {...folded.personIds, ...listed};
+      final want = full.personIds
+          .where((x) => !data.spousesOf(x).any(listed.contains))
+          .toSet();
+      expect(got, want);
+      final rects = folded.positions.keys.map(folded.rectOf).toList();
+      for (var i = 0; i < rects.length; i++) {
+        for (var j = i + 1; j < rects.length; j++) {
+          expect(rects[i].overlaps(rects[j]), isFalse);
+        }
+      }
+      expect(folded.size.width, lessThan(full.size.width - 4 * 150));
+    });
+
     test('several focus people: combined tree with aligned generations', () {
       final ahmed = id('أحمد'), salem = id('سالم'), hala = id('هالة', 'الخطيب');
-      final layout = TreeLayoutEngine(d).layout(ahmed, extraFocus: {salem, hala});
+      final layout = TreeLayoutEngine(d)
+          .layout(ahmed, extraFocus: {salem, hala});
       final g = layout.generation;
       // Each focus person and their own family are in the tree.
       for (final who in [
@@ -387,7 +529,10 @@ void main() {
       }
       for (final e in layout.familyEdges) {
         for (final p in e.parents) {
-          expect(layout.positions[p]!.dy, lessThan(layout.positions[e.child]!.dy));
+          expect(
+            layout.positions[p]!.dy,
+            lessThan(layout.positions[e.child]!.dy),
+          );
         }
       }
       // A single focus shows fewer people than the combined tree.
@@ -399,8 +544,7 @@ void main() {
     test('an extra focus with no connection still appears', () {
       final data = sampleFamily();
       data.persons['x'] = const Person(id: 'x', givenName: 'X');
-      final ahmed = data.persons.values
-          .lastWhere((p) => p.givenName == 'أحمد');
+      final ahmed = data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
       final layout = TreeLayoutEngine(data).layout(ahmed.id, extraFocus: {'x'});
       expect(layout.positions.containsKey('x'), isTrue);
       expect(layout.generation['x'], 0);
@@ -410,8 +554,13 @@ void main() {
       final ltr = TreeLayoutEngine(d).layout(id('أحمد'));
       final rtl = TreeLayoutEngine(d).layout(id('أحمد'), rtl: true);
       final a = id('محمد');
-      expect(rtl.positions[a]!.dx,
-          closeTo(ltr.size.width - ltr.positions[a]!.dx - ltr.cardSize.width, 1e-6));
+      expect(
+        rtl.positions[a]!.dx,
+        closeTo(
+          ltr.size.width - ltr.positions[a]!.dx - ltr.cardSize.width,
+          1e-6,
+        ),
+      );
     });
   });
 }

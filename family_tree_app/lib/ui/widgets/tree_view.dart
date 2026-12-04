@@ -232,9 +232,8 @@ class FamilyTreeViewState extends State<FamilyTreeView>
       spouseGap: 44,
       unitGap: 40,
       familyGap: 110,
-      fold: settings.foldGroups
-          ? foldableGroups.difference(store.expandedGroups)
-          : const {},
+      fold: settings.foldGroups ? foldableGroups : const {},
+      expanded: store.expandedGroups,
     ).layout(focus, rtl: rtl, extraFocus: store.extraFocus);
     _layout = layout;
     final colors = Theme.of(context).colorScheme;
