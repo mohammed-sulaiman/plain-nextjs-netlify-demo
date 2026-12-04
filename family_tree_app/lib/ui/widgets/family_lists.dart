@@ -5,6 +5,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../logic/kinship.dart';
 import '../../logic/relationship_names.dart';
 import '../../logic/summary.dart';
+import '../../logic/tree_layout.dart';
 import '../../state/tree_store.dart';
 import '../common.dart';
 import 'person_widgets.dart';
@@ -24,7 +25,7 @@ String summaryGroupLabel(AppLocalizations l, SummaryGroup g) => switch (g) {
 };
 
 /// Same colours as the card frames of each part of the family.
-FamilyBranch _branchOf(SummaryGroup g) => switch (g) {
+FamilyBranch groupBranch(SummaryGroup g) => switch (g) {
   SummaryGroup.parents || SummaryGroup.grandparents => FamilyBranch.ancestor,
   SummaryGroup.children ||
   SummaryGroup.grandchildren => FamilyBranch.descendant,
@@ -36,87 +37,21 @@ FamilyBranch _branchOf(SummaryGroup g) => switch (g) {
   SummaryGroup.spouses => FamilyBranch.other,
 };
 
-/// Close family starts open; larger groups start folded with a preview.
-const _openByDefault = {
-  SummaryGroup.parents,
-  SummaryGroup.spouses,
-  SummaryGroup.siblings,
-  SummaryGroup.children,
-};
+const _headerHeight = 40.0;
+const _rowHeight = 28.0;
 
-/// The focus person's family as expandable lists — easier to read than a
-/// tree that is much larger than the screen.
-class FamilyListView extends StatelessWidget {
-  final void Function(String id) onOpenDetails;
-  const FamilyListView({super.key, required this.onOpenDetails});
-
-  @override
-  Widget build(BuildContext context) {
-    final store = context.watch<TreeStore>();
-    final d = store.data;
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final focusId = store.focusId;
-    final focus = focusId == null ? null : d[focusId];
-    if (focus == null) return const SizedBox.shrink();
-
-    final sections = familySummary(d, focus.id);
-    final namer = RelationshipNamer.forLocale(
-      Localizations.localeOf(context).languageCode,
-    );
-    final calc = KinshipCalculator(d);
-    String relation(String id) =>
-        namer.name(calc.relation(focus.id, id), d).split(' — ').first;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-          children: [
-            Card(
-              color: focusBackground(context),
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(12),
-                leading: PersonAvatar(person: focus, size: 52),
-                title: Text(
-                  focus.displayName,
-                  style: theme.textTheme.titleLarge,
-                ),
-                subtitle: Text(lineageOf(context, d, focus.id)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => onOpenDetails(focus.id),
-              ),
-            ),
-            if (sections.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(l.noRelativesYet, textAlign: TextAlign.center),
-              ),
-            for (final s in sections)
-              _GroupCard(
-                // A new focus resets which groups are open.
-                key: ValueKey('${focus.id}|${s.group.name}'),
-                section: s,
-                relation: relation,
-                onOpenDetails: onOpenDetails,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupCard extends StatelessWidget {
-  final SummarySection section;
-  final String Function(String id) relation;
+/// A folded group of the focus person's family (siblings, uncles and aunts
+/// on one side) drawn in the tree as one card with a short list of names.
+/// Tapping a name opens that person; ⇕ shows the group as tree cards.
+class GroupListCard extends StatelessWidget {
+  final LayoutGroup group;
+  final Size size;
   final void Function(String id) onOpenDetails;
 
-  const _GroupCard({
+  const GroupListCard({
     super.key,
-    required this.section,
-    required this.relation,
+    required this.group,
+    required this.size,
     required this.onOpenDetails,
   });
 
@@ -126,47 +61,190 @@ class _GroupCard extends StatelessWidget {
     final d = store.data;
     final l = context.l10n;
     final theme = Theme.of(context);
-    final color = branchColor(_branchOf(section.group));
-    final names = section.ids.map((id) => d[id]!.givenName).toList();
-    final preview = names.length <= 5
-        ? names.join('، ')
-        : '${names.take(5).join('، ')}…';
+    final color = branchColor(groupBranch(group.group));
+    final members = group.members;
 
-    return Card(
+    // As many names as fit; the last line becomes "and N more".
+    final fit = ((size.height - _headerHeight - 6) / _rowHeight).floor().clamp(
+      1,
+      99,
+    );
+    final shown = members.length <= fit ? members.length : fit - 1;
+    final more = members.length - shown;
+
+    Widget row({required Widget child, required VoidCallback onTap}) => InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: _rowHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: child,
+          ),
+        ),
+      ),
+    );
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: color.withValues(alpha: 0.6), width: 1.5),
+        side: BorderSide(color: color, width: 2),
       ),
-      child: ExpansionTile(
-        initiallyExpanded: _openByDefault.contains(section.group),
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.15),
-          child: Text(
-            '${section.ids.length}',
-            style: TextStyle(color: color, fontWeight: FontWeight.w800),
-          ),
-        ),
-        title: Text(
-          summaryGroupLabel(l, section.group),
-          style: theme.textTheme.titleMedium?.copyWith(color: color),
-        ),
-        subtitle: Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final id in section.ids)
-            ListTile(
-              leading: PersonAvatar(person: d[id]!, size: 40),
-              title: Text(d[id]!.displayName),
-              subtitle: Text([relation(id), ?ageText(l, d[id]!)].join(' • ')),
+          SizedBox(
+            height: _headerHeight,
+            child: Material(
+              color: color.withValues(alpha: 0.12),
+              child: InkWell(
+                onTap: () => showGroupSheet(context, group, onOpenDetails),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 6),
+                    CircleAvatar(
+                      radius: 11,
+                      backgroundColor: color,
+                      child: Text(
+                        '${members.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        summaryGroupLabel(l, group.group),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l.expandInTree,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                      iconSize: 20,
+                      color: color,
+                      icon: const Icon(Icons.unfold_more),
+                      onPressed: () =>
+                          store.setGroupExpanded(group.group, true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          for (final id in members.take(shown))
+            row(
               onTap: () => onOpenDetails(id),
-              trailing: IconButton(
-                tooltip: l.setAsFocus,
-                icon: const Icon(Icons.center_focus_strong),
-                onPressed: () => store.setFocus(id),
+              child: Text(
+                d[id]!.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14),
+              ),
+            ),
+          if (more > 0)
+            row(
+              onTap: () => showGroupSheet(context, group, onOpenDetails),
+              child: Text(
+                l.moreNames(more),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
         ],
       ),
     );
   }
+}
+
+/// The whole group as a list (name, relation, age); tapping opens a person.
+Future<void> showGroupSheet(
+  BuildContext context,
+  LayoutGroup group,
+  void Function(String id) onOpenDetails,
+) {
+  final store = context.read<TreeStore>();
+  final d = store.data;
+  final l = context.l10n;
+  final focus = store.focusId!;
+  final namer = RelationshipNamer.forLocale(
+    Localizations.localeOf(context).languageCode,
+  );
+  final calc = KinshipCalculator(d);
+  String relation(String id) =>
+      namer.name(calc.relation(focus, id), d).split(' — ').first;
+  final color = branchColor(groupBranch(group.group));
+
+  return showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                '${summaryGroupLabel(l, group.group)} (${group.members.length})',
+                style: Theme.of(sheet).textTheme.titleMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.w800),
+              ),
+              trailing: TextButton.icon(
+                icon: const Icon(Icons.unfold_more),
+                label: Text(l.expandInTree),
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  store.setGroupExpanded(group.group, true);
+                },
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final id in group.members)
+                    ListTile(
+                      leading: PersonAvatar(person: d[id]!, size: 40),
+                      title: Text(d[id]!.displayName),
+                      subtitle: Text(
+                        [relation(id), ?ageText(l, d[id]!)].join(' • '),
+                      ),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        onOpenDetails(id);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

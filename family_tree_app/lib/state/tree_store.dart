@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../data/repository.dart';
 import '../models/models.dart';
+import '../logic/summary.dart';
 
 enum RelativeType {
   father,
@@ -46,6 +47,7 @@ class TreeStore extends ChangeNotifier {
       final id = _focusHistory.removeLast();
       if (data.persons.containsKey(id)) {
         focusId = id;
+        expandedGroups.clear();
         notifyListeners();
         return true;
       }
@@ -128,6 +130,21 @@ class TreeStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Folded groups (see foldableGroups) the user opened as cards in the
+  /// tree. Reset when the focus changes.
+  final Set<SummaryGroup> expandedGroups = {};
+
+  void setGroupExpanded(SummaryGroup g, bool expanded) {
+    final changed = expanded ? expandedGroups.add(g) : expandedGroups.remove(g);
+    if (changed) notifyListeners();
+  }
+
+  void collapseAllGroups() {
+    if (expandedGroups.isEmpty) return;
+    expandedGroups.clear();
+    notifyListeners();
+  }
+
   /// Previous focus persons, most recent last, for the back button.
   final List<String> _focusHistory = [];
 
@@ -143,6 +160,7 @@ class TreeStore extends ChangeNotifier {
       if (_focusHistory.length > 50) _focusHistory.removeAt(0);
     }
     focusId = id;
+    expandedGroups.clear();
     // The new main focus is no longer an extra one.
     extraFocus.remove(id);
     notifyListeners();

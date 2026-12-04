@@ -289,6 +289,54 @@ void main() {
       expect(layout.generation[id('علي')], -2);
     });
 
+    test('siblings and uncles/aunts can be folded into list cards', () {
+      final folded =
+          TreeLayoutEngine(d, fold: foldableGroups).layout(id('أحمد'));
+      final sibs = folded.groups[groupNodeId(SummaryGroup.siblings)]!;
+      final paternal =
+          folded.groups[groupNodeId(SummaryGroup.paternalUnclesAunts)]!;
+      expect(sibs.members, [id('مريم'), id('خالد')]);
+      expect(paternal.members.map((m) => d[m]!.givenName),
+          ['سارة', 'عمر', 'زيد']);
+      // Folded people are not cards; the list card sits in their row.
+      expect(folded.positions.containsKey(id('عمر')), isFalse);
+      expect(folded.positions.containsKey(id('مريم')), isFalse);
+      expect(folded.generation[groupNodeId(SummaryGroup.siblings)], 0);
+      expect(
+          folded.generation[groupNodeId(SummaryGroup.paternalUnclesAunts)], -1);
+      // Connected to their parents like people.
+      expect(
+          folded.familyEdges.any((e) =>
+              e.child == groupNodeId(SummaryGroup.paternalUnclesAunts) &&
+              e.parents.contains(id('علي'))),
+          isTrue);
+      // Uncles on the father's side, beside him (not past the mother).
+      final father = folded.rectOf(id('محمد'));
+      final mother = folded.rectOf(id('خديجة', 'الشامي'));
+      final pg =
+          folded.rectOf(groupNodeId(SummaryGroup.paternalUnclesAunts));
+      expect((pg.center.dx - father.center.dx).abs(),
+          lessThan((pg.center.dx - mother.center.dx).abs()));
+      // No overlaps, and narrower than the unfolded tree.
+      final rects = folded.positions.keys.map(folded.rectOf).toList();
+      for (var i = 0; i < rects.length; i++) {
+        for (var j = i + 1; j < rects.length; j++) {
+          expect(rects[i].overlaps(rects[j]), isFalse);
+        }
+      }
+      final full = TreeLayoutEngine(d).layout(id('أحمد'));
+      expect(folded.size.width, lessThan(full.size.width));
+
+      // Opening one group shows its people; the others stay folded.
+      final open = TreeLayoutEngine(d,
+              fold: foldableGroups
+                  .difference({SummaryGroup.paternalUnclesAunts}))
+          .layout(id('أحمد'));
+      expect(open.positions.containsKey(id('عمر')), isTrue);
+      expect(open.groups.containsKey(groupNodeId(SummaryGroup.siblings)),
+          isTrue);
+    });
+
     test('couples and different families get a wider gap than siblings',
         () {
       final layout =

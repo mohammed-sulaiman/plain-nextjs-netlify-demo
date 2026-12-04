@@ -16,11 +16,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<TreeStore> pumpApp(WidgetTester tester,
     {Locale locale = const Locale('ar'),
     bool sample = false,
-    bool seenGuide = true}) async {
+    bool seenGuide = true,
+    bool foldGroups = true}) async {
   SharedPreferences.setMockInitialValues({});
   final settings = SettingsStore()
     ..locale = locale
-    ..seenGuide = seenGuide;
+    ..seenGuide = seenGuide
+    ..foldGroups = foldGroups;
   final store = TreeStore(LocalTreeRepository());
   final account = AccountController(store);
   await tester.runAsync(() async {
@@ -122,7 +124,7 @@ void main() {
   });
 
   testWidgets('cards show the relation to the focus person', (tester) async {
-    final store = await pumpApp(tester, sample: true);
+    final store = await pumpApp(tester, sample: true, foldGroups: false);
     final ahmed =
         store.data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
     store.setFocus(ahmed.id);
@@ -196,7 +198,7 @@ void main() {
 
   testWidgets('people who married into the family get a different frame',
       (tester) async {
-    final store = await pumpApp(tester, sample: true);
+    final store = await pumpApp(tester, sample: true, foldGroups: false);
     final ahmed =
         store.data.persons.values.lastWhere((p) => p.givenName == 'أحمد');
     store.setFocus(ahmed.id);

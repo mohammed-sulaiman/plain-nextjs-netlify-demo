@@ -883,18 +883,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'زر ملء الشاشة يخفي الشريط العلوي وكل الأزرار لترى الشجرة وحدها، واضغطه مرة أخرى (أو زر الرجوع) لإعادتها.';
 
   @override
-  String get showAsLists => 'عرض كقوائم';
-
-  @override
-  String get showAsTree => 'عرض كشجرة';
-
-  @override
-  String get treeLargeShowLists => 'الشجرة كبيرة: اعرضها كقوائم';
-
-  @override
-  String get noRelativesYet => 'لم يُضف أقارب بعد.';
-
-  @override
   String get groupParents => 'الوالدان';
 
   @override
@@ -929,7 +917,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guideLists =>
-      'زر القوائم يعرض عائلة المحور كمجموعات (الإخوة، الأعمام والعمات، الأخوال والخالات، أبناؤهم…). اضغط على أي مجموعة لعرض كل من فيها.';
+      'الإخوة والأعمام والأخوال يظهرون في الشجرة كقائمة مختصرة لكل فئة. اضغط على اسم لعرض معلوماته، وعلى ⇕ لتوسيع هذه الفئة كشجرة (تبقى الفئات الأخرى مختصرة). زر الشريط العلوي يوسّع كامل الشجرة.';
 
   @override
   String ageYears(int n) {
@@ -1155,4 +1143,24 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get showWholeTree => 'توسيع كامل الشجرة';
+
+  @override
+  String get foldGroupsIntoLists => 'اختصار الإخوة والأعمام والأخوال في قوائم';
+
+  @override
+  String get expandInTree => 'عرض كشجرة';
+
+  @override
+  String get foldIntoList => 'اختصار في قائمة';
+
+  @override
+  String moreNames(int count) {
+    return 'و$count غيرهم';
+  }
+
+  @override
+  String get showAll => 'عرض الكل';
 }
