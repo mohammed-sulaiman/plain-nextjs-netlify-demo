@@ -6,7 +6,6 @@ import 'package:uuid/uuid.dart';
 
 import '../data/repository.dart';
 import '../models/models.dart';
-import '../logic/summary.dart';
 
 enum RelativeType {
   father,
@@ -130,12 +129,14 @@ class TreeStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Folded groups (see foldableGroups) the user opened as cards in the
+  /// Folded groups (keys from groupKey) the user opened as cards in the
   /// tree. Reset when the focus changes.
-  final Set<SummaryGroup> expandedGroups = {};
+  final Set<String> expandedGroups = {};
 
-  void setGroupExpanded(SummaryGroup g, bool expanded) {
-    final changed = expanded ? expandedGroups.add(g) : expandedGroups.remove(g);
+  void setGroupExpanded(String key, bool expanded) {
+    final changed = expanded
+        ? expandedGroups.add(key)
+        : expandedGroups.remove(key);
     if (changed) notifyListeners();
   }
 

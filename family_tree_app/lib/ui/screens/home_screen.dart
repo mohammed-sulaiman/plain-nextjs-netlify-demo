@@ -695,7 +695,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 size: 18,
                                               ),
                                               label: Text(
-                                                summaryGroupLabel(l, g),
+                                                groupKeyTitle(context, g),
                                               ),
                                               onPressed: () => store
                                                   .setGroupExpanded(g, false),
