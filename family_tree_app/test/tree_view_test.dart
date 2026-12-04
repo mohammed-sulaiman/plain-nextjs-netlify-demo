@@ -4,6 +4,7 @@ import 'package:family_tree/main.dart';
 import 'package:family_tree/state/account.dart';
 import 'package:family_tree/state/settings_store.dart';
 import 'package:family_tree/state/tree_store.dart';
+import 'package:family_tree/ui/widgets/family_lists.dart';
 import 'package:family_tree/ui/widgets/tree_view.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,5 +138,44 @@ void main() {
     expect(find.byTooltip('حاسبة القرابة'), findsNothing); // in the menu
     expect(find.text('اضغط على المحور لعرض التفاصيل'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('family lists: groups, expand to see all, change focus',
+      (tester) async {
+    final store = await pumpPhone(tester);
+    // On a phone the sample tree is much larger than the screen: hint.
+    expect(find.text('الشجرة كبيرة: اعرضها كقوائم'), findsOneWidget);
+    await tester.tap(find.text('الشجرة كبيرة: اعرضها كقوائم'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FamilyListView), findsOneWidget);
+
+    // Close family is open; larger groups are folded with a preview.
+    expect(find.text('الإخوة والأخوات'), findsOneWidget);
+    expect(find.text('مريم الحسني'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('الأعمام والعمات'), 200,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text('سارة، عمر، زيد'), findsOneWidget); // preview
+    expect(find.text('عمر الحسني'), findsNothing);
+    await tester.tap(find.text('الأعمام والعمات'));
+    await tester.pumpAndSettle();
+    expect(find.text('عمر الحسني'), findsOneWidget);
+    expect(find.text('العم • 64 سنة'), findsOneWidget);
+
+    // Make Omar the focus from the list: lists are now about him.
+    await tester.tap(find.descendant(
+        of: find.ancestor(
+            of: find.text('عمر الحسني'), matching: find.byType(ListTile)),
+        matching: find.byIcon(Icons.center_focus_strong)));
+    await tester.pumpAndSettle();
+    final omar =
+        store.data.persons.values.firstWhere((p) => p.givenName == 'عمر');
+    expect(store.focusId, omar.id);
+    expect(find.text('سالم الحسني'), findsOneWidget); // his son, in "children"
+
+    // Back to the tree.
+    await tester.tap(find.byTooltip('عرض كشجرة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FamilyListView), findsNothing);
+    expect(find.byType(FamilyTreeView), findsOneWidget);
   });
 }

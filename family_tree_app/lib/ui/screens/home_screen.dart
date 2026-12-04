@@ -18,6 +18,7 @@ import '../../state/settings_store.dart';
 import '../../state/tree_store.dart';
 import '../common.dart';
 import '../widgets/display_options.dart';
+import '../widgets/family_lists.dart';
 import '../widgets/guide.dart';
 import '../widgets/person_widgets.dart';
 import '../widgets/tree_view.dart';
@@ -37,6 +38,7 @@ class HomeScreen extends StatefulWidget {
 
 enum _Menu {
   relationship,
+  help,
   map,
   importGed,
   exportGed,
@@ -58,6 +60,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// "Tree only": hides the top bar and every floating control except the
   /// button that brings them back.
   bool _treeOnly = false;
+
+  /// Family shown as lists (groups) instead of the tree drawing.
+  bool _listView = false;
+
+  /// The tree is much larger than the screen: suggest the lists.
+  bool _treeLarge = false;
 
   @override
   void initState() {
@@ -198,6 +206,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final l = context.l10n;
     final store = treeOf(context);
     switch (m) {
+      case _Menu.help:
+        showGuide(context);
       case _Menu.relationship:
         Navigator.push(
           context,
@@ -439,11 +449,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                 actions: [
-                  IconButton(
-                    tooltip: l.howToUse,
-                    icon: const Icon(Icons.help_outline),
-                    onPressed: () => showGuide(context),
-                  ),
+                  if (!store.data.isEmpty)
+                    IconButton(
+                      tooltip: _listView ? l.showAsTree : l.showAsLists,
+                      icon: Icon(
+                        _listView
+                            ? Icons.account_tree_outlined
+                            : Icons.view_list,
+                      ),
+                      onPressed: () => setState(() => _listView = !_listView),
+                    ),
+                  // On phones the guide is in the ⋮ menu so the title fits.
+                  if (!narrow)
+                    IconButton(
+                      tooltip: l.howToUse,
+                      icon: const Icon(Icons.help_outline),
+                      onPressed: () => showGuide(context),
+                    ),
                   if (store.isCloud)
                     IconButton(
                       tooltip: l.shareTree,
@@ -503,6 +525,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   PopupMenuButton<_Menu>(
                     onSelected: _menu,
                     itemBuilder: (_) => [
+                      if (narrow)
+                        PopupMenuItem(
+                          value: _Menu.help,
+                          child: Text(l.howToUse),
+                        ),
                       if (narrow && !store.data.isEmpty) ...[
                         PopupMenuItem(
                           value: _Menu.relationship,
@@ -564,168 +591,195 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (hasSample && store.canEdit && !_treeOnly)
                     _SampleBanner(onRemove: _removeSample),
                   Expanded(
-                    child: Stack(
-                      children: [
-                        FamilyTreeView(
-                          key: _treeKey,
-                          captureKey: _captureKey,
-                          // Tap: make this person the focus. Tap the focus
-                          // again: open their details. Long-press: actions.
-                          onPersonTap: (id) => id == store.focusId
-                              ? _openDetails(id)
-                              : store.setFocus(id),
-                          onPersonLongPress: _personActions,
-                        ),
-                        if (focus != null && !_treeOnly)
-                          PositionedDirectional(
-                            start: narrow ? 8 : 12,
-                            top: narrow ? 8 : 12,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _FocusChip(
-                                      compact: narrow,
-                                      person: focus,
-                                      onTap: () => _openDetails(focus.id),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    // Add more focus people: the tree then
-                                    // shows all their families together.
-                                    IconButton.filledTonal(
-                                      tooltip: l.addFocus,
-                                      visualDensity: narrow
-                                          ? VisualDensity.compact
-                                          : null,
-                                      style: IconButton.styleFrom(
-                                        backgroundColor: Theme.of(context)
-                                            .colorScheme
-                                            .secondaryContainer
-                                            .withValues(alpha: 0.7),
+                    child: _listView
+                        ? FamilyListView(onOpenDetails: _openDetails)
+                        : Stack(
+                            children: [
+                              FamilyTreeView(
+                                key: _treeKey,
+                                captureKey: _captureKey,
+                                // Tap: make this person the focus. Tap the focus
+                                // again: open their details. Long-press: actions.
+                                onPersonTap: (id) => id == store.focusId
+                                    ? _openDetails(id)
+                                    : store.setFocus(id),
+                                onPersonLongPress: _personActions,
+                                onLargeChanged: (large) {
+                                  if (large != _treeLarge) {
+                                    setState(() => _treeLarge = large);
+                                  }
+                                },
+                              ),
+                              if (focus != null && !_treeOnly)
+                                PositionedDirectional(
+                                  start: narrow ? 8 : 12,
+                                  top: narrow ? 8 : 12,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _FocusChip(
+                                            compact: narrow,
+                                            person: focus,
+                                            onTap: () => _openDetails(focus.id),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          // Add more focus people: the tree then
+                                          // shows all their families together.
+                                          IconButton.filledTonal(
+                                            tooltip: l.addFocus,
+                                            visualDensity: narrow
+                                                ? VisualDensity.compact
+                                                : null,
+                                            style: IconButton.styleFrom(
+                                              backgroundColor: Theme.of(context)
+                                                  .colorScheme
+                                                  .secondaryContainer
+                                                  .withValues(alpha: 0.7),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.add_location_alt,
+                                            ),
+                                            onPressed: () async {
+                                              final id = await pickPerson(
+                                                context,
+                                                title: l.addFocus,
+                                                exclude: {
+                                                  focus.id,
+                                                  ...store.extraFocus,
+                                                },
+                                              );
+                                              if (id != null) {
+                                                store.addExtraFocus(id);
+                                              }
+                                            },
+                                          ),
+                                        ],
                                       ),
-                                      icon: const Icon(Icons.add_location_alt),
-                                      onPressed: () async {
-                                        final id = await pickPerson(
-                                          context,
-                                          title: l.addFocus,
-                                          exclude: {
-                                            focus.id,
-                                            ...store.extraFocus,
-                                          },
-                                        );
-                                        if (id != null) {
-                                          store.addExtraFocus(id);
-                                        }
-                                      },
+                                      if (store.extraFocus.isNotEmpty) ...[
+                                        const SizedBox(height: 6),
+                                        InputChip(
+                                          visualDensity: VisualDensity.compact,
+                                          avatar: const Icon(
+                                            Icons.push_pin,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            l.extraFocusCount(
+                                              store.extraFocus.length,
+                                            ),
+                                          ),
+                                          deleteButtonTooltipMessage:
+                                              l.clearExtraFocus,
+                                          onDeleted: store.clearExtraFocus,
+                                          onPressed: () => _treeKey.currentState
+                                              ?.showWholeTree(),
+                                        ),
+                                      ],
+                                      // A tree much larger than the screen is
+                                      // easier to read as lists.
+                                      if (_treeLarge) ...[
+                                        const SizedBox(height: 6),
+                                        ActionChip(
+                                          visualDensity: VisualDensity.compact,
+                                          avatar: const Icon(
+                                            Icons.view_list,
+                                            size: 18,
+                                          ),
+                                          label: Text(l.treeLargeShowLists),
+                                          onPressed: () =>
+                                              setState(() => _listView = true),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              PositionedDirectional(
+                                // Leaves room for the vertical scrollbar at the edge.
+                                end: 24,
+                                bottom: 96,
+                                // Back stays visible; the view tools fold away
+                                // behind one button so they don't cover the tree
+                                // (folded by default on phones).
+                                child: Column(
+                                  children: [
+                                    if (!_treeOnly) ...[
+                                      if (store.canGoBack) ...[
+                                        _RoundButton(
+                                          icon:
+                                              Directionality.of(context) ==
+                                                  TextDirection.rtl
+                                              ? Icons.arrow_forward
+                                              : Icons.arrow_back,
+                                          tooltip: l.previousFocus,
+                                          onTap: store.goBack,
+                                        ),
+                                        const SizedBox(height: 8),
+                                      ],
+                                      if (toolsOpen) ...[
+                                        _RoundButton(
+                                          icon: Icons.zoom_out_map,
+                                          tooltip: l.wholeTree,
+                                          onTap: () => _treeKey.currentState
+                                              ?.showWholeTree(),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        _RoundButton(
+                                          icon: Icons.add,
+                                          tooltip: l.zoomIn,
+                                          onTap: () =>
+                                              _treeKey.currentState?.zoom(1.25),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        _RoundButton(
+                                          icon: Icons.remove,
+                                          tooltip: l.zoomOut,
+                                          onTap: () =>
+                                              _treeKey.currentState?.zoom(0.8),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        _RoundButton(
+                                          icon: Icons.my_location,
+                                          tooltip: l.recenter,
+                                          onTap: () =>
+                                              _treeKey.currentState?.recenter(),
+                                        ),
+                                        const SizedBox(height: 8),
+                                      ],
+                                      _RoundButton(
+                                        icon: toolsOpen
+                                            ? Icons.close
+                                            : Icons.zoom_in_map,
+                                        tooltip: toolsOpen
+                                            ? l.hideTools
+                                            : l.showTools,
+                                        onTap: () => setState(
+                                          () => _toolsOpen = !toolsOpen,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                    ],
+                                    // Hide / show everything that floats over the
+                                    // tree (and the top bar).
+                                    _RoundButton(
+                                      icon: _treeOnly
+                                          ? Icons.fullscreen_exit
+                                          : Icons.fullscreen,
+                                      tooltip: _treeOnly
+                                          ? l.showControls
+                                          : l.treeOnly,
+                                      onTap: () => setState(
+                                        () => _treeOnly = !_treeOnly,
+                                      ),
                                     ),
                                   ],
                                 ),
-                                if (store.extraFocus.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
-                                  InputChip(
-                                    visualDensity: VisualDensity.compact,
-                                    avatar: const Icon(
-                                      Icons.push_pin,
-                                      size: 18,
-                                    ),
-                                    label: Text(
-                                      l.extraFocusCount(
-                                        store.extraFocus.length,
-                                      ),
-                                    ),
-                                    deleteButtonTooltipMessage:
-                                        l.clearExtraFocus,
-                                    onDeleted: store.clearExtraFocus,
-                                    onPressed: () =>
-                                        _treeKey.currentState?.showWholeTree(),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        PositionedDirectional(
-                          // Leaves room for the vertical scrollbar at the edge.
-                          end: 24,
-                          bottom: 96,
-                          // Back stays visible; the view tools fold away
-                          // behind one button so they don't cover the tree
-                          // (folded by default on phones).
-                          child: Column(
-                            children: [
-                              if (!_treeOnly) ...[
-                                if (store.canGoBack) ...[
-                                  _RoundButton(
-                                    icon:
-                                        Directionality.of(context) ==
-                                            TextDirection.rtl
-                                        ? Icons.arrow_forward
-                                        : Icons.arrow_back,
-                                    tooltip: l.previousFocus,
-                                    onTap: store.goBack,
-                                  ),
-                                  const SizedBox(height: 8),
-                                ],
-                                if (toolsOpen) ...[
-                                  _RoundButton(
-                                    icon: Icons.zoom_out_map,
-                                    tooltip: l.wholeTree,
-                                    onTap: () =>
-                                        _treeKey.currentState?.showWholeTree(),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _RoundButton(
-                                    icon: Icons.add,
-                                    tooltip: l.zoomIn,
-                                    onTap: () =>
-                                        _treeKey.currentState?.zoom(1.25),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _RoundButton(
-                                    icon: Icons.remove,
-                                    tooltip: l.zoomOut,
-                                    onTap: () =>
-                                        _treeKey.currentState?.zoom(0.8),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _RoundButton(
-                                    icon: Icons.my_location,
-                                    tooltip: l.recenter,
-                                    onTap: () =>
-                                        _treeKey.currentState?.recenter(),
-                                  ),
-                                  const SizedBox(height: 8),
-                                ],
-                                _RoundButton(
-                                  icon: toolsOpen
-                                      ? Icons.close
-                                      : Icons.zoom_in_map,
-                                  tooltip: toolsOpen
-                                      ? l.hideTools
-                                      : l.showTools,
-                                  onTap: () =>
-                                      setState(() => _toolsOpen = !toolsOpen),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-                              // Hide / show everything that floats over the
-                              // tree (and the top bar).
-                              _RoundButton(
-                                icon: _treeOnly
-                                    ? Icons.fullscreen_exit
-                                    : Icons.fullscreen,
-                                tooltip: _treeOnly
-                                    ? l.showControls
-                                    : l.treeOnly,
-                                onTap: () =>
-                                    setState(() => _treeOnly = !_treeOnly),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ],
               ),

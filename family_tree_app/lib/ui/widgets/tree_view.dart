@@ -21,6 +21,10 @@ class FamilyTreeView extends StatefulWidget {
   final void Function(String personId) onPersonTap;
   final void Function(String personId) onPersonLongPress;
 
+  /// Called when the tree becomes (or stops being) much larger than the
+  /// screen, so the page can suggest the list view.
+  final ValueChanged<bool>? onLargeChanged;
+
   /// Wraps the full tree canvas so it can be exported as an image.
   final GlobalKey? captureKey;
 
@@ -28,6 +32,7 @@ class FamilyTreeView extends StatefulWidget {
     super.key,
     required this.onPersonTap,
     required this.onPersonLongPress,
+    this.onLargeChanged,
     this.captureKey,
   });
 
@@ -46,6 +51,7 @@ class FamilyTreeViewState extends State<FamilyTreeView>
   String? _centeredOn;
   Size _viewport = Size.zero;
   TreeLayout? _layout;
+  bool? _wasLarge;
 
   /// Empty space allowed around the tree when panning.
   static const _margin = 400.0;
@@ -241,6 +247,15 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     return LayoutBuilder(
       builder: (context, constraints) {
         _viewport = constraints.biggest;
+        final large =
+            layout.size.width > _viewport.width * 2 ||
+            layout.size.height > _viewport.height * 2;
+        if (large != _wasLarge) {
+          _wasLarge = large;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => mounted ? widget.onLargeChanged?.call(large) : null,
+          );
+        }
         final extras = store.extraFocus.toList()..sort();
         final key = '$focus|${extras.join(',')}|${layout.size}';
         if (_centeredOn != key) {

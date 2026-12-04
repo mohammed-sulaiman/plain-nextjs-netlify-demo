@@ -4,13 +4,11 @@
   publish = "."
   command = "echo 'prebuilt Flutter web app'"
 
-# Engine files (CanvasKit / Skwasm) only change when Flutter is upgraded.
+# The app code has a content hash in its file name (tool/build_web.sh uses
+# --web-content-hash), so a new version always has new URLs and these can be
+# cached for good. Everything else keeps Netlify's default (revalidate on
+# every visit), so a new deploy is never hidden behind a stale cached file.
 [[headers]]
-  for = "/canvaskit/*"
+  for = "/main.dart.*"
   [headers.values]
-    Cache-Control = "public, max-age=604800"
-
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=86400"
+    Cache-Control = "public, max-age=31536000, immutable"
