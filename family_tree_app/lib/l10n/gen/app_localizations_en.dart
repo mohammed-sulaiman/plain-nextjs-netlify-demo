@@ -891,6 +891,55 @@ class AppLocalizationsEn extends AppLocalizations {
       'The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.';
 
   @override
+  String get showAsLists => 'Show as lists';
+
+  @override
+  String get showAsTree => 'Show as tree';
+
+  @override
+  String get treeLargeShowLists => 'Large tree — show as lists';
+
+  @override
+  String get noRelativesYet => 'No relatives added yet.';
+
+  @override
+  String get groupParents => 'Parents';
+
+  @override
+  String get groupSpouses => 'Spouses';
+
+  @override
+  String get groupSiblings => 'Brothers and sisters';
+
+  @override
+  String get groupChildren => 'Children';
+
+  @override
+  String get groupGrandchildren => 'Grandchildren';
+
+  @override
+  String get groupGrandparents => 'Grandparents';
+
+  @override
+  String get groupPaternalUnclesAunts => 'Paternal uncles and aunts';
+
+  @override
+  String get groupMaternalUnclesAunts => 'Maternal uncles and aunts';
+
+  @override
+  String get groupPaternalCousins => 'Cousins on the father’s side';
+
+  @override
+  String get groupMaternalCousins => 'Cousins on the mother’s side';
+
+  @override
+  String get groupNephewsNieces => 'Nephews and nieces';
+
+  @override
+  String get guideLists =>
+      'The list button shows the focus person’s family as groups (siblings, uncles and aunts on each side, cousins…). Tap a group to see everyone in it.';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

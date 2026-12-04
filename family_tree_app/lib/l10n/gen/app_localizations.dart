@@ -1778,6 +1778,102 @@ abstract class AppLocalizations {
   /// **'The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.'**
   String get guideTreeOnly;
 
+  /// No description provided for @showAsLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as lists'**
+  String get showAsLists;
+
+  /// No description provided for @showAsTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as tree'**
+  String get showAsTree;
+
+  /// No description provided for @treeLargeShowLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Large tree — show as lists'**
+  String get treeLargeShowLists;
+
+  /// No description provided for @noRelativesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No relatives added yet.'**
+  String get noRelativesYet;
+
+  /// No description provided for @groupParents.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents'**
+  String get groupParents;
+
+  /// No description provided for @groupSpouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Spouses'**
+  String get groupSpouses;
+
+  /// No description provided for @groupSiblings.
+  ///
+  /// In en, this message translates to:
+  /// **'Brothers and sisters'**
+  String get groupSiblings;
+
+  /// No description provided for @groupChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get groupChildren;
+
+  /// No description provided for @groupGrandchildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandchildren'**
+  String get groupGrandchildren;
+
+  /// No description provided for @groupGrandparents.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandparents'**
+  String get groupGrandparents;
+
+  /// No description provided for @groupPaternalUnclesAunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Paternal uncles and aunts'**
+  String get groupPaternalUnclesAunts;
+
+  /// No description provided for @groupMaternalUnclesAunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternal uncles and aunts'**
+  String get groupMaternalUnclesAunts;
+
+  /// No description provided for @groupPaternalCousins.
+  ///
+  /// In en, this message translates to:
+  /// **'Cousins on the father’s side'**
+  String get groupPaternalCousins;
+
+  /// No description provided for @groupMaternalCousins.
+  ///
+  /// In en, this message translates to:
+  /// **'Cousins on the mother’s side'**
+  String get groupMaternalCousins;
+
+  /// No description provided for @groupNephewsNieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Nephews and nieces'**
+  String get groupNephewsNieces;
+
+  /// No description provided for @guideLists.
+  ///
+  /// In en, this message translates to:
+  /// **'The list button shows the focus person’s family as groups (siblings, uncles and aunts on each side, cousins…). Tap a group to see everyone in it.'**
+  String get guideLists;
+
   /// No description provided for @ageYears.
   ///
   /// In en, this message translates to:

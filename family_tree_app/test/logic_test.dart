@@ -3,6 +3,7 @@ import 'package:family_tree/logic/gedcom.dart';
 import 'package:family_tree/logic/kinship.dart';
 import 'package:family_tree/logic/lineage.dart';
 import 'package:family_tree/logic/relationship_names.dart';
+import 'package:family_tree/logic/summary.dart';
 import 'package:family_tree/logic/tree_layout.dart';
 import 'package:family_tree/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,6 +113,34 @@ void main() {
     final ids = sampleIdsIn(d);
     expect(ids.length, d.persons.length - 1);
     expect(ids.contains('mine'), isFalse);
+  });
+
+  test('family summary lists, seen from Ahmed', () {
+    final sections = {
+      for (final s in familySummary(d, id('أحمد')))
+        s.group: s.ids.map((x) => d[x]!.givenName).toSet(),
+    };
+    expect(sections[SummaryGroup.parents], {'محمد', 'خديجة'});
+    expect(sections[SummaryGroup.spouses], {'ليلى'});
+    expect(sections[SummaryGroup.siblings], {'مريم', 'خالد'});
+    expect(sections[SummaryGroup.children], {'يوسف', 'نور'});
+    expect(sections[SummaryGroup.grandparents], {'علي', 'فاطمة'});
+    // Father's siblings, including his half-brother Zaid.
+    expect(sections[SummaryGroup.paternalUnclesAunts], {'سارة', 'عمر', 'زيد'});
+    expect(sections[SummaryGroup.paternalCousins], {'هالة', 'سالم'});
+    // Khadija's family isn't in the sample: no maternal groups.
+    expect(sections.containsKey(SummaryGroup.maternalUnclesAunts), isFalse);
+    // Siblings have no children yet.
+    expect(sections.containsKey(SummaryGroup.nephewsNieces), isFalse);
+  });
+
+  test('family summary from Hala: her uncles are on her mother\'s side', () {
+    final sections = {
+      for (final s in familySummary(d, id('هالة', 'الخطيب')))
+        s.group: s.ids.map((x) => d[x]!.givenName).toSet(),
+    };
+    expect(sections[SummaryGroup.maternalUnclesAunts], {'محمد', 'عمر', 'زيد'});
+    expect(sections[SummaryGroup.maternalCousins], {'أحمد', 'مريم', 'خالد', 'سالم'});
   });
 
   test('lineage', () {

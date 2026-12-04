@@ -883,6 +883,55 @@ class AppLocalizationsAr extends AppLocalizations {
       'زر ملء الشاشة يخفي الشريط العلوي وكل الأزرار لترى الشجرة وحدها، واضغطه مرة أخرى (أو زر الرجوع) لإعادتها.';
 
   @override
+  String get showAsLists => 'عرض كقوائم';
+
+  @override
+  String get showAsTree => 'عرض كشجرة';
+
+  @override
+  String get treeLargeShowLists => 'الشجرة كبيرة: اعرضها كقوائم';
+
+  @override
+  String get noRelativesYet => 'لم يُضف أقارب بعد.';
+
+  @override
+  String get groupParents => 'الوالدان';
+
+  @override
+  String get groupSpouses => 'الأزواج';
+
+  @override
+  String get groupSiblings => 'الإخوة والأخوات';
+
+  @override
+  String get groupChildren => 'الأبناء';
+
+  @override
+  String get groupGrandchildren => 'الأحفاد';
+
+  @override
+  String get groupGrandparents => 'الأجداد';
+
+  @override
+  String get groupPaternalUnclesAunts => 'الأعمام والعمات';
+
+  @override
+  String get groupMaternalUnclesAunts => 'الأخوال والخالات';
+
+  @override
+  String get groupPaternalCousins => 'أبناء الأعمام والعمات';
+
+  @override
+  String get groupMaternalCousins => 'أبناء الأخوال والخالات';
+
+  @override
+  String get groupNephewsNieces => 'أبناء الإخوة والأخوات';
+
+  @override
+  String get guideLists =>
+      'زر القوائم يعرض عائلة المحور كمجموعات (الإخوة، الأعمام والعمات، الأخوال والخالات، أبناؤهم…). اضغط على أي مجموعة لعرض كل من فيها.';
+
+  @override
   String ageYears(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
