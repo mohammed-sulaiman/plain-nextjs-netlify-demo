@@ -36,6 +36,10 @@ class SettingsStore extends ChangeNotifier {
   };
   TreeScope scope = const TreeScope();
 
+  /// Siblings and uncles/aunts are folded into one list card each in the
+  /// tree; false shows the whole tree.
+  bool foldGroups = true;
+
   /// Whether the "how to use" guide was shown on first launch.
   bool seenGuide = false;
 
@@ -58,6 +62,11 @@ class SettingsStore extends ChangeNotifier {
       scope = TreeScope.fromJson(
           Map<String, dynamic>.from(j['scope'] as Map? ?? {}));
       seenGuide = j['seenGuide'] as bool? ?? false;
+      foldGroups = j['foldGroups'] as bool? ?? true;
+      // Version 3 folds uncles and aunts into lists, so show them.
+      if ((j['version'] as int? ?? 1) < 3) {
+        scope = scope.copyWith(showUnclesAunts: true);
+      }
       // Settings saved before version 2 predate the relation label: turn it
       // on, it's the main way to read the tree.
       if ((j['version'] as int? ?? 1) < 2) cardFields.add(CardField.relation);
@@ -70,12 +79,13 @@ class SettingsStore extends ChangeNotifier {
     await prefs.setString(
         _key,
         jsonEncode({
-          'version': 2,
+          'version': 3,
           'locale': locale?.languageCode,
           'calendar': calendar.name,
           'theme': themeMode.name,
           'cardFields': cardFields.map((f) => f.name).toList(),
           'seenGuide': seenGuide,
+          'foldGroups': foldGroups,
           'scope': scope.toJson(),
         }));
   }
@@ -104,6 +114,11 @@ class SettingsStore extends ChangeNotifier {
   void markGuideSeen() {
     if (seenGuide) return;
     seenGuide = true;
+    _save();
+  }
+
+  void setFoldGroups(bool on) {
+    foldGroups = on;
     _save();
   }
 

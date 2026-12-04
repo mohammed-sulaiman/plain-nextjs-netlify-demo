@@ -280,10 +280,6 @@
   "treeOnly": "Tree only (hide buttons)",
   "showControls": "Show buttons",
   "guideTreeOnly": "The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.",
-  "showAsLists": "Show as lists",
-  "showAsTree": "Show as tree",
-  "treeLargeShowLists": "Large tree — show as lists",
-  "noRelativesYet": "No relatives added yet.",
   "groupParents": "Parents",
   "groupSpouses": "Spouses",
   "groupSiblings": "Brothers and sisters",
@@ -295,7 +291,7 @@
   "groupPaternalCousins": "Cousins on the father’s side",
   "groupMaternalCousins": "Cousins on the mother’s side",
   "groupNephewsNieces": "Nephews and nieces",
-  "guideLists": "The list button shows the focus person’s family as groups (siblings, uncles and aunts on each side, cousins…). Tap a group to see everyone in it.",
+  "guideLists": "Siblings and uncles/aunts appear in the tree as a short list per group. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.",
   "ageYears": "{n, plural, =0{under 1 year} =1{1 year} other{{n} years}}",
   "@ageYears": {
     "placeholders": {
@@ -569,6 +565,19 @@
   },
   "extraFocusCount": "{count, plural, =1{1 more focus} other{{count} more focuses}}",
   "@extraFocusCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showWholeTree": "Expand the whole tree",
+  "foldGroupsIntoLists": "Fold siblings, uncles and aunts into lists",
+  "expandInTree": "Show as tree",
+  "foldIntoList": "Fold into a list",
+  "moreNames": "and {count} more",
+  "showAll": "Show all",
+  "@moreNames": {
     "placeholders": {
       "count": {
         "type": "int"

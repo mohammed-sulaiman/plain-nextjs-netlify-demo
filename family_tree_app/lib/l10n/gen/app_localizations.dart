@@ -1778,30 +1778,6 @@ abstract class AppLocalizations {
   /// **'The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.'**
   String get guideTreeOnly;
 
-  /// No description provided for @showAsLists.
-  ///
-  /// In en, this message translates to:
-  /// **'Show as lists'**
-  String get showAsLists;
-
-  /// No description provided for @showAsTree.
-  ///
-  /// In en, this message translates to:
-  /// **'Show as tree'**
-  String get showAsTree;
-
-  /// No description provided for @treeLargeShowLists.
-  ///
-  /// In en, this message translates to:
-  /// **'Large tree — show as lists'**
-  String get treeLargeShowLists;
-
-  /// No description provided for @noRelativesYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No relatives added yet.'**
-  String get noRelativesYet;
-
   /// No description provided for @groupParents.
   ///
   /// In en, this message translates to:
@@ -1871,7 +1847,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideLists.
   ///
   /// In en, this message translates to:
-  /// **'The list button shows the focus person’s family as groups (siblings, uncles and aunts on each side, cousins…). Tap a group to see everyone in it.'**
+  /// **'Siblings and uncles/aunts appear in the tree as a short list per group. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.'**
   String get guideLists;
 
   /// No description provided for @ageYears.
@@ -2071,6 +2047,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 more focus} other{{count} more focuses}}'**
   String extraFocusCount(int count);
+
+  /// No description provided for @showWholeTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand the whole tree'**
+  String get showWholeTree;
+
+  /// No description provided for @foldGroupsIntoLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold siblings, uncles and aunts into lists'**
+  String get foldGroupsIntoLists;
+
+  /// No description provided for @expandInTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as tree'**
+  String get expandInTree;
+
+  /// No description provided for @foldIntoList.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold into a list'**
+  String get foldIntoList;
+
+  /// No description provided for @moreNames.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String moreNames(int count);
+
+  /// No description provided for @showAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get showAll;
 }
 
 class _AppLocalizationsDelegate

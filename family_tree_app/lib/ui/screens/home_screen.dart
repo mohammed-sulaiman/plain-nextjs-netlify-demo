@@ -62,10 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _treeOnly = false;
 
   /// Family shown as lists (groups) instead of the tree drawing.
-  bool _listView = false;
 
-  /// The tree is much larger than the screen: suggest the lists.
-  bool _treeLarge = false;
 
   @override
   void initState() {
@@ -388,6 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<TreeStore>();
+    final settings = context.watch<SettingsStore>();
     final hasSample = sampleIdsIn(store.data).isNotEmpty;
     // Phones in portrait or landscape (the short side is what matters).
     final narrow = MediaQuery.sizeOf(context).shortestSide < 600;
@@ -450,14 +448,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                 actions: [
                   if (!store.data.isEmpty)
+                    // Whole tree, or siblings / uncles / aunts folded into
+                    // one list card each.
                     IconButton(
-                      tooltip: _listView ? l.showAsTree : l.showAsLists,
+                      tooltip: settings.foldGroups
+                          ? l.showWholeTree
+                          : l.foldGroupsIntoLists,
                       icon: Icon(
-                        _listView
-                            ? Icons.account_tree_outlined
-                            : Icons.view_list,
+                        settings.foldGroups
+                            ? Icons.unfold_more
+                            : Icons.unfold_less,
                       ),
-                      onPressed: () => setState(() => _listView = !_listView),
+                      onPressed: () {
+                        store.collapseAllGroups();
+                        settings.setFoldGroups(!settings.foldGroups);
+                      },
                     ),
                   // On phones the guide is in the ⋮ menu so the title fits.
                   if (!narrow)
@@ -591,9 +596,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (hasSample && store.canEdit && !_treeOnly)
                     _SampleBanner(onRemove: _removeSample),
                   Expanded(
-                    child: _listView
-                        ? FamilyListView(onOpenDetails: _openDetails)
-                        : Stack(
+                    child: Stack(
                             children: [
                               FamilyTreeView(
                                 key: _treeKey,
@@ -604,11 +607,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ? _openDetails(id)
                                     : store.setFocus(id),
                                 onPersonLongPress: _personActions,
-                                onLargeChanged: (large) {
-                                  if (large != _treeLarge) {
-                                    setState(() => _treeLarge = large);
-                                  }
-                                },
+                                onOpenDetails: _openDetails,
                               ),
                               if (focus != null && !_treeOnly)
                                 PositionedDirectional(
@@ -679,21 +678,29 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ?.showWholeTree(),
                                         ),
                                       ],
-                                      // A tree much larger than the screen is
-                                      // easier to read as lists.
-                                      if (_treeLarge) ...[
-                                        const SizedBox(height: 6),
-                                        ActionChip(
-                                          visualDensity: VisualDensity.compact,
-                                          avatar: const Icon(
-                                            Icons.view_list,
-                                            size: 18,
+                                      // Groups opened from their list card:
+                                      // fold each back into its list.
+                                      if (settings.foldGroups)
+                                        for (final g in store.expandedGroups)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 6,
+                                            ),
+                                            child: ActionChip(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              tooltip: l.foldIntoList,
+                                              avatar: const Icon(
+                                                Icons.unfold_less,
+                                                size: 18,
+                                              ),
+                                              label: Text(
+                                                summaryGroupLabel(l, g),
+                                              ),
+                                              onPressed: () => store
+                                                  .setGroupExpanded(g, false),
+                                            ),
                                           ),
-                                          label: Text(l.treeLargeShowLists),
-                                          onPressed: () =>
-                                              setState(() => _listView = true),
-                                        ),
-                                      ],
                                     ],
                                   ),
                                 ),

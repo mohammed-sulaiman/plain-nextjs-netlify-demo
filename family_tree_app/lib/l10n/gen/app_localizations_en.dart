@@ -891,18 +891,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The full-screen button hides the top bar and all buttons so you see only the tree; press it again (or Back) to bring them back.';
 
   @override
-  String get showAsLists => 'Show as lists';
-
-  @override
-  String get showAsTree => 'Show as tree';
-
-  @override
-  String get treeLargeShowLists => 'Large tree — show as lists';
-
-  @override
-  String get noRelativesYet => 'No relatives added yet.';
-
-  @override
   String get groupParents => 'Parents';
 
   @override
@@ -937,7 +925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideLists =>
-      'The list button shows the focus person’s family as groups (siblings, uncles and aunts on each side, cousins…). Tap a group to see everyone in it.';
+      'Siblings and uncles/aunts appear in the tree as a short list per group. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.';
 
   @override
   String ageYears(int n) {
@@ -1147,4 +1135,25 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get showWholeTree => 'Expand the whole tree';
+
+  @override
+  String get foldGroupsIntoLists =>
+      'Fold siblings, uncles and aunts into lists';
+
+  @override
+  String get expandInTree => 'Show as tree';
+
+  @override
+  String get foldIntoList => 'Fold into a list';
+
+  @override
+  String moreNames(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get showAll => 'Show all';
 }

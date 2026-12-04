@@ -140,42 +140,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('family lists: groups, expand to see all, change focus',
+  testWidgets('siblings and uncles are list cards inside the tree',
       (tester) async {
     final store = await pumpPhone(tester);
-    // On a phone the sample tree is much larger than the screen: hint.
-    expect(find.text('الشجرة كبيرة: اعرضها كقوائم'), findsOneWidget);
-    await tester.tap(find.text('الشجرة كبيرة: اعرضها كقوائم'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FamilyListView), findsOneWidget);
+    expect(find.byType(GroupListCard), findsAtLeastNWidgets(2));
+    expect(find.text('الأعمام والعمات'), findsOneWidget);
+    // Folded uncles are names in the list, not cards.
+    expect(
+        find.descendant(
+            of: find.byType(GroupListCard), matching: find.text('عمر الحسني')),
+        findsOneWidget);
 
-    // Close family is open; larger groups are folded with a preview.
+    // A name opens that person's details.
+    await tester.ensureVisible(find.text('عمر الحسني'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عمر الحسني'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FamilyTreeView), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // Expand the uncles in the tree; siblings stay a list.
+    final card = find.ancestor(
+        of: find.text('الأعمام والعمات'), matching: find.byType(GroupListCard));
+    await tester.tap(
+        find.descendant(of: card, matching: find.byTooltip('عرض كشجرة')),
+        warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('الأعمام والعمات'), findsOneWidget); // fold-back chip
     expect(find.text('الإخوة والأخوات'), findsOneWidget);
-    expect(find.text('مريم الحسني'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الأعمام والعمات'), 200,
-        scrollable: find.byType(Scrollable).last);
-    expect(find.text('سارة، عمر، زيد'), findsOneWidget); // preview
-    expect(find.text('عمر الحسني'), findsNothing);
-    await tester.tap(find.text('الأعمام والعمات'));
-    await tester.pumpAndSettle();
-    expect(find.text('عمر الحسني'), findsOneWidget);
-    expect(find.text('العم • 64 سنة'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(GroupListCard), matching: find.text('عمر الحسني')),
+        findsNothing);
+    expect(find.text('عمر الحسني'), findsOneWidget); // now a tree card
 
-    // Make Omar the focus from the list: lists are now about him.
-    await tester.tap(find.descendant(
-        of: find.ancestor(
-            of: find.text('عمر الحسني'), matching: find.byType(ListTile)),
-        matching: find.byIcon(Icons.center_focus_strong)));
+    // Fold them back from the chip.
+    await tester.tap(find.byTooltip('اختصار في قائمة'));
     await tester.pumpAndSettle();
-    final omar =
-        store.data.persons.values.firstWhere((p) => p.givenName == 'عمر');
-    expect(store.focusId, omar.id);
-    expect(find.text('سالم الحسني'), findsOneWidget); // his son, in "children"
+    expect(store.expandedGroups, isEmpty);
 
-    // Back to the tree.
-    await tester.tap(find.byTooltip('عرض كشجرة'));
+    // The top bar button expands the whole tree.
+    await tester.tap(find.byTooltip('توسيع كامل الشجرة'));
     await tester.pumpAndSettle();
-    expect(find.byType(FamilyListView), findsNothing);
-    expect(find.byType(FamilyTreeView), findsOneWidget);
+    expect(find.byType(GroupListCard), findsNothing);
+    await tester.tap(find.byTooltip('اختصار الإخوة والأعمام والأخوال في قوائم'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupListCard), findsAtLeastNWidgets(2));
   });
 }
