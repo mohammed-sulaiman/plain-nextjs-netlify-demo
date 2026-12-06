@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تحويل روابط غوغل ماب إلى ياندكس</title>
+<title>Google Maps to Yandex</title>
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--text:#1d2330;--muted:#646b7a;--line:#dfe2e8;--accent:#fc3f1d;--accent2:#1a73e8;--ok:#1e8e3e;--err:#c5221f}
   @media (prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1c1f27;--text:#e8eaf0;--muted:#9aa1b1;--line:#2e333f;--ok:#5bc779;--err:#f28b82}}
@@ -36,29 +36,29 @@
 </head>
 <body>
 <main>
-  <h1>تحويل روابط غوغل ماب إلى ياندكس</h1>
-  <p class="sub">الصق رابط الموقع من غوغل ماب لتحصل على خط العرض وخط الطول ورابط ياندكس.</p>
+  <h1>Google Maps to Yandex</h1>
+  <p class="sub">Paste a Google Maps link to get its latitude, longitude and a Yandex Maps link.</p>
 
   <div class="card">
-    <label for="in">رابط غوغل ماب</label>
+    <label for="in">Google Maps link</label>
     <textarea id="in" placeholder="https://maps.app.goo.gl/..."></textarea>
     <div class="row">
-      <button class="primary" id="go">تحويل</button>
-      <button class="ghost" id="paste" type="button">لصق</button>
+      <button class="primary" id="go">Convert</button>
+      <button class="ghost" id="paste" type="button">Paste</button>
     </div>
     <div id="status" role="status"></div>
 
     <div id="result">
       <div class="name" id="name"></div>
-      <div class="field"><div><div class="k">خط العرض (Latitude)</div><div class="v" id="lat"></div></div><button class="ghost copy" data-copy="lat">نسخ</button></div>
-      <div class="field"><div><div class="k">خط الطول (Longitude)</div><div class="v" id="lng"></div></div><button class="ghost copy" data-copy="lng">نسخ</button></div>
-      <div class="field"><div><div class="k">للبحث في ياندكس</div><div class="v" id="both"></div></div><button class="ghost copy" data-copy="both">نسخ</button></div>
-      <div class="field"><div style="min-width:0"><div class="k">رابط ياندكس</div><div class="v" id="ylink"></div></div><button class="ghost copy" data-copy="ylink">نسخ</button></div>
+      <div class="field"><div><div class="k">Latitude</div><div class="v" id="lat"></div></div><button class="ghost copy" data-copy="lat">Copy</button></div>
+      <div class="field"><div><div class="k">Longitude</div><div class="v" id="lng"></div></div><button class="ghost copy" data-copy="lng">Copy</button></div>
+      <div class="field"><div><div class="k">For Yandex search</div><div class="v" id="both"></div></div><button class="ghost copy" data-copy="both">Copy</button></div>
+      <div class="field"><div style="min-width:0"><div class="k">Yandex Maps link</div><div class="v" id="ylink"></div></div><button class="ghost copy" data-copy="ylink">Copy</button></div>
       <div class="row">
-        <a class="btn yandex" id="open" target="_blank" rel="noopener">فتح في ياندكس ماب</a>
-        <button class="ghost" id="share" type="button">مشاركة</button>
+        <a class="btn yandex" id="open" target="_blank" rel="noopener">Open in Yandex Maps</a>
+        <button class="ghost" id="share" type="button">Share</button>
       </div>
-      <p class="note">في رابط ياندكس يأتي خط الطول أولاً، أما في خانة البحث فاكتب خط العرض أولاً.</p>
+      <p class="note">In the Yandex link, longitude comes first; in the search box, type latitude first.</p>
     </div>
   </div>
 </main>
@@ -70,21 +70,21 @@ let current = null;
 function setStatus(msg, err){ status.textContent = msg; status.className = err ? "err" : ""; }
 
 const errors = {
-  "no link": "لم أجد رابطاً في النص. الصق رابط غوغل ماب.",
-  "not a Google Maps link": "هذا ليس رابط غوغل ماب.",
-  "no coordinates": "لم أتمكن من استخراج الإحداثيات من هذا الرابط."
+  "no link": "No link found. Paste a Google Maps link.",
+  "not a Google Maps link": "This is not a Google Maps link.",
+  "no coordinates": "Couldn't find coordinates in this link."
 };
 
 async function convert(){
   const text = input.value.trim();
-  if(!text){ setStatus("الصق الرابط أولاً.", true); return; }
-  go.disabled = true; $("result").style.display = "none"; setStatus("جاري التحويل…");
+  if(!text){ setStatus("Paste a link first.", true); return; }
+  go.disabled = true; $("result").style.display = "none"; setStatus("Converting…");
   try{
     const r = await fetch("/api/resolve?url=" + encodeURIComponent(text));
     const d = await r.json();
-    if(!r.ok) throw new Error(errors[d.error] || "حدث خطأ: " + d.error);
+    if(!r.ok) throw new Error(errors[d.error] || "Error: " + d.error);
     show(d); setStatus("");
-  }catch(e){ setStatus(e.message.includes("fetch") ? "تعذّر الاتصال، حاول مرة أخرى." : e.message, true); }
+  }catch(e){ setStatus(e.message.includes("fetch") ? "Connection failed. Please try again." : e.message, true); }
   finally{ go.disabled = false; }
 }
 
@@ -105,11 +105,11 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-copy]");
   if(!b || !current) return;
   try{ await navigator.clipboard.writeText(current[b.dataset.copy]); }catch{ return; }
-  const t = b.textContent; b.textContent = "تم النسخ"; b.classList.add("copied");
+  const t = b.textContent; b.textContent = "Copied"; b.classList.add("copied");
   setTimeout(() => { b.textContent = t; b.classList.remove("copied"); }, 1500);
 });
 
-$("share").onclick = () => current && navigator.share({ title: current.name || "موقع", text: current.both, url: current.ylink }).catch(()=>{});
+$("share").onclick = () => current && navigator.share({ title: current.name || "Location", text: current.both, url: current.ylink }).catch(()=>{});
 $("paste").onclick = async () => { try{ input.value = await navigator.clipboard.readText(); convert(); }catch{ input.focus(); } };
 go.onclick = convert;
 input.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); convert(); } });
