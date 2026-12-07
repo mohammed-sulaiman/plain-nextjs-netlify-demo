@@ -1031,7 +1031,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Name, lineage, kunya or tribe'**
+  /// **'Name, lineage, kunya or tribe, or birth year'**
   String get searchHint;
 
   /// No description provided for @searchPlace.

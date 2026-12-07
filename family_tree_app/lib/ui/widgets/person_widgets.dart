@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/text_search.dart';
 import '../../models/models.dart';
 import '../../services/cloud.dart';
 import '../../logic/kinship.dart';
@@ -328,15 +329,17 @@ class _PersonPickerDialogState extends State<_PersonPickerDialog> {
   Widget build(BuildContext context) {
     final data = context.watch<TreeStore>().data;
     final l = context.l10n;
-    final q = _q.trim().toLowerCase();
+    // Arabic-aware: ignores diacritics, alef/hamza forms, ة/ه, ى/ي and
+    // Arabic-Indic digits (see normalizeArabic).
+    final q = normalizeArabic(_q);
     final list =
         data.persons.values.where((p) => !widget.exclude.contains(p.id)).where((
           p,
         ) {
           if (q.isEmpty) return true;
-          final hay =
-              '${lineageOf(context, data, p.id)} ${p.kunya} ${p.nickname} ${p.tribe}'
-                  .toLowerCase();
+          final hay = normalizeArabic(
+            '${lineageOf(context, data, p.id)} ${p.kunya} ${p.nickname} ${p.tribe} ${p.birthDate?.year ?? ''}',
+          );
           return hay.contains(q);
         }).toList()..sort((a, b) => a.givenName.compareTo(b.givenName));
 

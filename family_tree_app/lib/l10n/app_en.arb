@@ -155,7 +155,7 @@
   "saveFailed": "Could not save",
   "search": "Find a person",
   "searchFailed": "Search failed. Check your connection.",
-  "searchHint": "Name, lineage, kunya or tribe",
+  "searchHint": "Name, lineage, kunya or tribe, or birth year",
   "searchPlace": "Search for a city or place",
   "setAsFocus": "Make this person the focus",
   "settings": "Settings",

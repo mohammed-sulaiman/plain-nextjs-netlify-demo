@@ -487,7 +487,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchFailed => 'Search failed. Check your connection.';
 
   @override
-  String get searchHint => 'Name, lineage, kunya or tribe';
+  String get searchHint => 'Name, lineage, kunya or tribe, or birth year';
 
   @override
   String get searchPlace => 'Search for a city or place';
