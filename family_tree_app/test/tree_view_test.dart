@@ -188,4 +188,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GroupListCard), findsAtLeastNWidgets(2));
   });
+
+  testWidgets('search ignores hamza, taa marbuta and diacritics',
+      (tester) async {
+    final store = await pumpPhone(tester);
+    await tester.tap(find.byTooltip('البحث عن شخص'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'خديجه الشامي');
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(
+        find.descendant(of: dialog, matching: find.text('خديجة الشامي')),
+        findsWidgets);
+    await tester.enterText(find.byType(TextField).last, 'احمد بن محمد');
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(of: dialog, matching: find.text('أحمد الحسني')),
+        findsWidgets);
+    await tester.enterText(find.byType(TextField).last, '١٩٨٥');
+    await tester.pumpAndSettle();
+    await tester.tap(
+        find.descendant(of: dialog, matching: find.text('أحمد الحسني')).first);
+    await tester.pumpAndSettle();
+    expect(store.data[store.focusId!]!.givenName, 'أحمد');
+  });
 }

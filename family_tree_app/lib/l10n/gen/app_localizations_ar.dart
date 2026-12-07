@@ -486,7 +486,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchFailed => 'فشل البحث. تحقق من الاتصال.';
 
   @override
-  String get searchHint => 'الاسم أو النسب أو الكنية أو القبيلة';
+  String get searchHint => 'الاسم أو النسب أو الكنية أو القبيلة أو سنة الميلاد';
 
   @override
   String get searchPlace => 'ابحث عن مدينة أو مكان';
