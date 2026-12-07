@@ -917,7 +917,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guideLists =>
-      'الفئة التي لا تتسع لها الشاشة (الأبناء، الإخوة، الأعمام والعمات، الأخوال والخالات) تظهر في الشجرة كقائمة مختصرة. اضغط على اسم لعرض معلوماته، وعلى ⇕ لتوسيع هذه الفئة كشجرة (تبقى الفئات الأخرى مختصرة). زر الشريط العلوي يوسّع كامل الشجرة.';
+      'الفئة التي لا تتسع لها الشاشة (الأبناء، الإخوة، الأعمام والعمات، الأخوال والخالات) تظهر في الشجرة كقائمة مختصرة. اضغط على اسم لعرض معلوماته، وعلى ⇕ لعرض بطاقاتها كاملة في صندوق واحد، وزر «قائمة» في الصندوق يعيدها قائمة. زر الشريط العلوي يوسّع كامل الشجرة.';
 
   @override
   String ageYears(int n) {
@@ -1151,10 +1151,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get foldGroupsIntoLists => 'اختصار الفئات الكبيرة في قوائم';
 
   @override
-  String get expandInTree => 'عرض كشجرة';
+  String get expandInTree => 'عرض البطاقات';
 
   @override
-  String get foldIntoList => 'اختصار في قائمة';
+  String get foldIntoList => 'قائمة';
 
   @override
   String moreNames(int count) {

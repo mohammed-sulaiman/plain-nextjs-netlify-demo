@@ -388,13 +388,30 @@ void main() {
       final full = TreeLayoutEngine(d).layout(id('أحمد'));
       expect(folded.size.width, lessThan(full.size.width));
 
-      // Opening one group shows its people; the others stay folded.
+      // Opening one group shows its cards in a box (a grid, not a wide
+      // row); the others stay lists.
+      final paternalId =
+          groupNodeId(id('أحمد'), SummaryGroup.paternalUnclesAunts);
       final open = TreeLayoutEngine(
         d,
         fold: foldableGroups,
+        boxColumns: 2,
         expanded: {groupKey(id('أحمد'), SummaryGroup.paternalUnclesAunts)},
       ).layout(id('أحمد'));
-      expect(open.positions.containsKey(id('عمر')), isTrue);
+      final box = open.groups[paternalId]!;
+      expect(box.boxed, isTrue);
+      expect((box.columns, box.rows), (2, 2));
+      final r = open.rectOf(paternalId);
+      expect(r.width, lessThan(open.cardSize.width * 3));
+      expect(r.height, greaterThan(open.cardSize.height * 2));
+      // Taller rows push the next ones down: nothing overlaps.
+      final all = open.positions.keys.map(open.rectOf).toList();
+      for (var i = 0; i < all.length; i++) {
+        for (var j = i + 1; j < all.length; j++) {
+          expect(all[i].overlaps(all[j]), isFalse);
+        }
+      }
+      expect(open.positions.containsKey(id('عمر')), isFalse);
       expect(
         open.groups.containsKey(groupNodeId(id('أحمد'), SummaryGroup.siblings)),
         isTrue,
@@ -453,19 +470,16 @@ void main() {
           .layout(ahmed);
       expect(phone.groups.values.map((g) => g.group),
           [SummaryGroup.paternalUnclesAunts]);
-      // Expanding Ali's children shows them, with their own children folded
-      // only where those don't fit.
+      // Opening Ali's children shows their cards in a box of 3 columns.
       final open = TreeLayoutEngine(d,
               fold: foldableGroups,
               foldAbove: 3,
               expanded: {groupKey(ali, SummaryGroup.children)})
           .layout(ali);
-      expect(open.positions.containsKey(id('عمر')), isTrue);
-      // Mohammed's 3 children + Ahmed's wife = 4 cards: folded under him.
-      final grand =
-          open.groups[groupNodeId(id('محمد'), SummaryGroup.children)]!;
-      expect(grand.members, contains(ahmed));
-      expect(open.generation[groupNodeId(id('محمد'), SummaryGroup.children)], 2);
+      final box = open.groups[groupNodeId(ali, SummaryGroup.children)]!;
+      expect((box.boxed, box.columns, box.rows), (true, 3, 2));
+      expect(boxCardOffset(box, 4, open.cardSize).dy,
+          greaterThan(boxCardOffset(box, 0, open.cardSize).dy));
     });
 
     test('the families of extra focus people are folded too', () {
@@ -513,13 +527,14 @@ void main() {
         ),
         isTrue,
       );
-      // Opening her siblings only shows them as cards.
+      // Opening her siblings boxes only them.
       final open = TreeLayoutEngine(
         data,
         fold: foldableGroups,
         expanded: {groupKey(layla, SummaryGroup.siblings)},
       ).layout(ahmed, extraFocus: {layla});
-      expect(open.positions.containsKey('s0'), isTrue);
+      expect(
+          open.groups[groupNodeId(layla, SummaryGroup.siblings)]!.boxed, isTrue);
       expect(
         open.groups.containsKey(groupNodeId(ahmed, SummaryGroup.siblings)),
         isTrue,

@@ -37,7 +37,10 @@ String groupTitle(BuildContext context, LayoutGroup group) {
 String groupKeyTitle(BuildContext context, String key) {
   final i = key.lastIndexOf('|');
   final g = SummaryGroup.values.byName(key.substring(i + 1));
-  return groupTitle(context, LayoutGroup(key.substring(0, i), g, const [], const []));
+  return groupTitle(
+    context,
+    LayoutGroup(key.substring(0, i), g, const [], const []),
+  );
 }
 
 /// Same colours as the card frames of each part of the family.
@@ -157,8 +160,7 @@ class GroupListCard extends StatelessWidget {
                       iconSize: 20,
                       color: color,
                       icon: const Icon(Icons.unfold_more),
-                      onPressed: () =>
-                          store.setGroupExpanded(group.key, true),
+                      onPressed: () => store.setGroupExpanded(group.key, true),
                     ),
                   ],
                 ),
@@ -263,4 +265,90 @@ Future<void> showGroupSheet(
       ),
     ),
   );
+}
+
+/// An opened group: everyone's full card in a grid inside one box (rather
+/// than a wide row), with a button to fold it back into a list.
+class GroupBoxCard extends StatelessWidget {
+  final LayoutGroup group;
+  final Size cardSize;
+  final Widget Function(String id) cardFor;
+
+  const GroupBoxCard({
+    super.key,
+    required this.group,
+    required this.cardSize,
+    required this.cardFor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.read<TreeStore>();
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final color = branchColor(groupBranch(group.group));
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: boxHeader - 4,
+            child: Row(
+              children: [
+                const SizedBox(width: 10),
+                CircleAvatar(
+                  radius: 12,
+                  backgroundColor: color,
+                  child: Text(
+                    '${group.members.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    groupTitle(context, group),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: color,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.unfold_less, size: 20),
+                  label: Text(l.foldIntoList),
+                  onPressed: () => store.setGroupExpanded(group.key, false),
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
+          for (var i = 0; i < group.members.length; i++)
+            Positioned.fromRect(
+              rect: boxCardOffset(group, i, cardSize, rtl: rtl) & cardSize,
+              child: cardFor(group.members[i]),
+            ),
+        ],
+      ),
+    );
+  }
 }

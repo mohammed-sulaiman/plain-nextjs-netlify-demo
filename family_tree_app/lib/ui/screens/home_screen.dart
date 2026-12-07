@@ -18,7 +18,6 @@ import '../../state/settings_store.dart';
 import '../../state/tree_store.dart';
 import '../common.dart';
 import '../widgets/display_options.dart';
-import '../widgets/family_lists.dart';
 import '../widgets/guide.dart';
 import '../widgets/person_widgets.dart';
 import '../widgets/tree_view.dart';
@@ -678,29 +677,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ?.showWholeTree(),
                                         ),
                                       ],
-                                      // Groups opened from their list card:
-                                      // fold each back into its list.
-                                      if (settings.foldGroups)
-                                        for (final g in store.expandedGroups)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 6,
-                                            ),
-                                            child: ActionChip(
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              tooltip: l.foldIntoList,
-                                              avatar: const Icon(
-                                                Icons.unfold_less,
-                                                size: 18,
-                                              ),
-                                              label: Text(
-                                                groupKeyTitle(context, g),
-                                              ),
-                                              onPressed: () => store
-                                                  .setGroupExpanded(g, false),
-                                            ),
-                                          ),
                                     ],
                                   ),
                                 ),
