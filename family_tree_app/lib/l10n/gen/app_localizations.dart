@@ -1847,7 +1847,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideLists.
   ///
   /// In en, this message translates to:
-  /// **'A group too large for the screen (children, siblings, uncles and aunts on each side) appears in the tree as a short list. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.'**
+  /// **'A group too large for the screen (children, siblings, uncles and aunts on each side) appears in the tree as a short list. Tap a name to see their details, and ⇕ to show their full cards together in one box; the box’s “List” button folds it back. The top bar button expands the whole tree.'**
   String get guideLists;
 
   /// No description provided for @ageYears.
@@ -2063,13 +2063,13 @@ abstract class AppLocalizations {
   /// No description provided for @expandInTree.
   ///
   /// In en, this message translates to:
-  /// **'Show as tree'**
+  /// **'Show cards'**
   String get expandInTree;
 
   /// No description provided for @foldIntoList.
   ///
   /// In en, this message translates to:
-  /// **'Fold into a list'**
+  /// **'List'**
   String get foldIntoList;
 
   /// No description provided for @moreNames.

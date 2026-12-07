@@ -5,6 +5,7 @@ import 'package:family_tree/state/account.dart';
 import 'package:family_tree/state/settings_store.dart';
 import 'package:family_tree/state/tree_store.dart';
 import 'package:family_tree/ui/widgets/family_lists.dart';
+import 'package:family_tree/ui/widgets/person_widgets.dart';
 import 'package:family_tree/ui/widgets/tree_view.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -167,24 +168,30 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    // Expand the uncles in the tree.
+    // Open the uncles: their full cards in one box, the list is gone.
     final card = find.ancestor(
         of: find.text('الأعمام والعمات'), matching: find.byType(GroupListCard));
     await tester.tap(
-        find.descendant(of: card, matching: find.byTooltip('عرض كشجرة')),
+        find.descendant(of: card, matching: find.byTooltip('عرض البطاقات')),
         warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('الأعمام والعمات'), findsOneWidget); // fold-back chip
+    final box = find.byType(GroupBoxCard);
+    expect(box, findsOneWidget);
+    expect(find.byType(GroupListCard), findsNothing);
     expect(
-        find.descendant(
-            of: find.byType(GroupListCard), matching: find.text('عمر الحسني')),
-        findsNothing);
-    expect(find.text('عمر الحسني'), findsOneWidget); // now a tree card
-
-    // Fold them back from the chip.
-    await tester.tap(find.byTooltip('اختصار في قائمة'));
+        find.descendant(of: box, matching: find.byType(PersonCard)),
+        findsNWidgets(3));
+    expect(find.descendant(of: box, matching: find.text('عمر الحسني')),
+        findsOneWidget);
+    // No fold-back chips over the tree; the box has its own button.
+    expect(find.byType(ActionChip), findsNothing);
+    await tester.ensureVisible(
+        find.descendant(of: box, matching: find.text('قائمة')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: box, matching: find.text('قائمة')));
     await tester.pumpAndSettle();
     expect(store.expandedGroups, isEmpty);
+    expect(find.byType(GroupBoxCard), findsNothing);
 
     // The top bar button expands the whole tree.
     await tester.tap(find.byTooltip('توسيع كامل الشجرة'));

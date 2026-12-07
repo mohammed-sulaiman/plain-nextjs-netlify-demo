@@ -925,7 +925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideLists =>
-      'A group too large for the screen (children, siblings, uncles and aunts on each side) appears in the tree as a short list. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.';
+      'A group too large for the screen (children, siblings, uncles and aunts on each side) appears in the tree as a short list. Tap a name to see their details, and ⇕ to show their full cards together in one box; the box’s “List” button folds it back. The top bar button expands the whole tree.';
 
   @override
   String ageYears(int n) {
@@ -1143,10 +1143,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foldGroupsIntoLists => 'Fold large groups into lists';
 
   @override
-  String get expandInTree => 'Show as tree';
+  String get expandInTree => 'Show cards';
 
   @override
-  String get foldIntoList => 'Fold into a list';
+  String get foldIntoList => 'List';
 
   @override
   String moreNames(int count) {

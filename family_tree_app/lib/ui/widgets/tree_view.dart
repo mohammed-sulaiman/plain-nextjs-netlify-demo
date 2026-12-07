@@ -55,6 +55,16 @@ class FamilyTreeViewState extends State<FamilyTreeView>
   /// Smallest zoom the tree opens at (it zooms out to show more of it).
   static const _minFitScale = 0.55;
 
+  /// Zooming out stops a little past the point where the whole tree fits.
+  double _minScaleFor(TreeLayout layout) {
+    if (layout.size.isEmpty || _viewport.isEmpty) return 0.15;
+    final fit = math.min(
+      _viewport.width / layout.size.width,
+      _viewport.height / layout.size.height,
+    );
+    return math.min(0.15, fit * 0.8).clamp(0.02, 0.15).toDouble();
+  }
+
   /// Empty space allowed around the tree when panning.
   static const _margin = 400.0;
 
@@ -139,7 +149,7 @@ class FamilyTreeViewState extends State<FamilyTreeView>
           _viewport.width / layout.size.width,
           _viewport.height / layout.size.height,
         )
-        .clamp(0.15, 1.0);
+        .clamp(_minScaleFor(layout), 1.0);
     _animateTo(
       Matrix4.identity()
         ..translateByDouble(
@@ -253,9 +263,24 @@ class FamilyTreeViewState extends State<FamilyTreeView>
           fold: settings.foldGroups ? foldableGroups : const {},
           expanded: store.expandedGroups,
           foldAbove: foldAbove,
+          boxColumns: foldAbove.clamp(2, 4),
         ).layout(focus, rtl: rtl, extraFocus: store.extraFocus);
         _layout = layout;
-        final info = relationInfo(context, store.data, focus, layout.personIds);
+        final info = relationInfo(context, store.data, focus, [
+          ...layout.personIds,
+          for (final g in layout.groups.values)
+            if (g.boxed) ...g.members,
+        ]);
+        Widget personCard(String id) => PersonCard(
+          person: store.data[id]!,
+          isFocus: id == focus,
+          isExtraFocus: store.extraFocus.contains(id),
+          marriedIn: isMarriedIn(store.data, id),
+          relationLabel: showLabels ? info[id]?.label : null,
+          branch: info[id]?.branch,
+          onTap: () => widget.onPersonTap(id),
+          onLongPress: () => widget.onPersonLongPress(id),
+        );
         final extras = store.extraFocus.toList()..sort();
         final key = '$focus|${extras.join(',')}|${layout.size}';
         if (_centeredOn != key) {
@@ -274,7 +299,8 @@ class FamilyTreeViewState extends State<FamilyTreeView>
             InteractiveViewer(
               transformationController: _controller,
               constrained: false,
-              minScale: 0.15,
+              // Far enough out to see the whole tree, however wide.
+              minScale: _minScaleFor(layout),
               maxScale: 2.5,
               boundaryMargin: const EdgeInsets.all(_margin),
               onInteractionStart: (_) => _anim.stop(),
@@ -302,29 +328,21 @@ class FamilyTreeViewState extends State<FamilyTreeView>
                             key: ValueKey(e.key),
                             left: e.value.dx,
                             top: e.value.dy,
-                            width: cardSize.width,
-                            height: cardSize.height,
-                            child: layout.groups[e.key] != null
-                                ? GroupListCard(
-                                    group: layout.groups[e.key]!,
-                                    size: cardSize,
-                                    onOpenDetails: widget.onOpenDetails,
-                                  )
-                                : PersonCard(
-                                    person: store.data[e.key]!,
-                                    isFocus: e.key == focus,
-                                    isExtraFocus: store.extraFocus.contains(
-                                      e.key,
-                                    ),
-                                    marriedIn: isMarriedIn(store.data, e.key),
-                                    relationLabel: showLabels
-                                        ? info[e.key]?.label
-                                        : null,
-                                    branch: info[e.key]?.branch,
-                                    onTap: () => widget.onPersonTap(e.key),
-                                    onLongPress: () =>
-                                        widget.onPersonLongPress(e.key),
-                                  ),
+                            width: layout.rectOf(e.key).width,
+                            height: layout.rectOf(e.key).height,
+                            child: switch (layout.groups[e.key]) {
+                              final g? when g.boxed => GroupBoxCard(
+                                group: g,
+                                cardSize: cardSize,
+                                cardFor: personCard,
+                              ),
+                              final g? => GroupListCard(
+                                group: g,
+                                size: cardSize,
+                                onOpenDetails: widget.onOpenDetails,
+                              ),
+                              null => personCard(e.key),
+                            },
                           ),
                       ],
                     ),

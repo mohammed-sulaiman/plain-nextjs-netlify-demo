@@ -98,9 +98,49 @@ class LayoutGroup {
   final SummaryGroup group;
   final List<String> members; // sorted by birth
   final List<String> parents; // their parents, as connected in the tree
-  const LayoutGroup(this.owner, this.group, this.members, this.parents);
+  /// Opened: drawn as a box with everyone's full card in a grid, instead
+  /// of a short list of names.
+  final bool boxed;
+
+  /// Columns of the grid when [boxed].
+  final int columns;
+
+  const LayoutGroup(
+    this.owner,
+    this.group,
+    this.members,
+    this.parents, {
+    this.boxed = false,
+    this.columns = 1,
+  });
+
+  /// Rows of the grid when [boxed].
+  int get rows => (members.length / columns).ceil();
 
   String get key => groupKey(owner, group);
+}
+
+/// Inner layout of an opened group's box (shared with the widget that
+/// draws it): a header, then the cards in a grid.
+const double boxHeader = 44;
+const double boxPad = 8;
+const double boxGap = 10;
+
+/// Size of the box of an opened group with cards of [card].
+Size boxSize(LayoutGroup g, Size card) => Size(
+  g.columns * card.width + (g.columns - 1) * boxGap + boxPad * 2,
+  boxHeader + g.rows * card.height + (g.rows - 1) * boxGap + boxPad,
+);
+
+/// Top-left of member [i]'s card inside its group's box.
+Offset boxCardOffset(LayoutGroup g, int i, Size card, {bool rtl = false}) {
+  var col = i % g.columns;
+  if (rtl) col = g.columns - 1 - col;
+  final row = i ~/ g.columns;
+  return Offset(
+    boxPad + col * (card.width + boxGap),
+    boxHeader + row * (card.height + boxGap),
+  );
 }
 
 class TreeLayout {
@@ -123,13 +163,17 @@ class TreeLayout {
     required this.spouseEdges,
     required this.familyEdges,
     this.groups = const {},
+    this.sizes = const {},
   });
 
   /// Positions of people only (without folded group cards).
   Iterable<String> get personIds =>
       positions.keys.where((id) => !groups.containsKey(id));
 
-  Rect rectOf(String id) => positions[id]! & cardSize;
+  /// Sizes of nodes that are not one card (boxes of opened groups).
+  final Map<String, Size> sizes;
+
+  Rect rectOf(String id) => positions[id]! & (sizes[id] ?? cardSize);
 }
 
 class _Unit {
@@ -162,6 +206,9 @@ class TreeLayoutEngine {
   /// Groups (see [groupKey]) opened as cards although their kind is folded.
   final Set<String> expanded;
 
+  /// Columns of the grid of an opened group's box.
+  final int boxColumns;
+
   /// A group is folded only when it would take more than this many cards
   /// (its people and their spouses), i.e. more than fit on the screen.
   final int foldAbove;
@@ -172,6 +219,7 @@ class TreeLayoutEngine {
     this.fold = const {},
     this.expanded = const {},
     this.foldAbove = 0,
+    this.boxColumns = 3,
     this.cardSize = const Size(150, 120),
     this.unitGap = 48,
     this.familyGap = 48,
@@ -210,15 +258,19 @@ class TreeLayoutEngine {
           cards += data.spousesOf(m).length;
         }
       }
-      final fold =
-          folded != null &&
-          this.fold.contains(g) &&
-          !expanded.contains(groupKey(owner, g)) &&
-          cards > foldAbove;
+      final fold = folded != null && this.fold.contains(g) && cards > foldAbove;
       if (fold) {
+        // Opened groups become a box of cards rather than a wide row.
+        final key = groupKey(owner, g);
         folded.putIfAbsent(
-          groupKey(owner, g),
-          () => LayoutGroup(owner, g, list, parents),
+          key,
+          () => LayoutGroup(
+            owner,
+            g,
+            list,
+            parents,
+            boxed: expanded.contains(key),
+          ),
         );
         return const [];
       }
@@ -424,7 +476,14 @@ class TreeLayoutEngine {
       if (members.isEmpty) continue;
       inGroup.addAll(members);
       final id = groupNodeId(owner, g);
-      groups[id] = LayoutGroup(owner, g, members, f.parents);
+      groups[id] = LayoutGroup(
+        owner,
+        g,
+        members,
+        f.parents,
+        boxed: f.boxed,
+        columns: f.boxed ? math.min(boxColumns, members.length) : 1,
+      );
       gen[id] = gen[owner]! + _groupRow(g);
     }
     // Siblings sit on the outer side of their brother or sister's couple.
@@ -486,9 +545,22 @@ class TreeLayoutEngine {
     }
 
     final positionsX = <String, double>{};
+    final sizes = <String, Size>{
+      for (final e in groups.entries)
+        if (e.value.boxed) e.key: boxSize(e.value, cardSize),
+    };
+    Size sizeOf(String id) => sizes[id] ?? cardSize;
     double unitWidth(_Unit u) =>
-        u.members.length * cardSize.width + (u.members.length - 1) * spouseGap;
-    double centerOf(String id) => positionsX[id]! + cardSize.width / 2;
+        u.members.map((m) => sizeOf(m).width).reduce((a, b) => a + b) +
+        (u.members.length - 1) * spouseGap;
+    double centerOf(String id) => positionsX[id]! + sizeOf(id).width / 2;
+    void setX(_Unit u) {
+      var x = u.x;
+      for (final m in u.members) {
+        positionsX[m] = x;
+        x += sizeOf(m).width + spouseGap;
+      }
+    }
 
     // Gap between two neighbouring units of a row.
     Set<String> parentsOfUnit(_Unit u) => {
@@ -532,11 +604,7 @@ class TreeLayoutEngine {
           u.x += avg;
         }
       }
-      for (final u in units) {
-        for (var i = 0; i < u.members.length; i++) {
-          positionsX[u.members[i]] = u.x + i * (cardSize.width + spouseGap);
-        }
-      }
+      units.forEach(setX);
     }
 
     // Focus row: birth order. With several focus people, people from the
@@ -585,9 +653,7 @@ class TreeLayoutEngine {
       cursor0 += gapBetween(prev0, u);
       prev0 = u;
       u.x = cursor0;
-      for (var i = 0; i < u.members.length; i++) {
-        positionsX[u.members[i]] = u.x + i * (cardSize.width + spouseGap);
-      }
+      setX(u);
       cursor0 += unitWidth(u);
       u.desired = u.x + unitWidth(u) / 2;
     }
@@ -659,18 +725,30 @@ class TreeLayoutEngine {
 
     // Normalise to positive coordinates.
     final minX = positionsX.values.fold<double>(double.infinity, math.min);
-    final maxX = positionsX.values.fold<double>(-double.infinity, math.max);
+    final maxRight = positionsX.entries
+        .map((e) => e.value + sizeOf(e.key).width)
+        .fold<double>(-double.infinity, math.max);
     final minG = gens.first;
     final maxG = gens.last;
-    final width = (maxX - minX) + cardSize.width + margin * 2;
-    final height =
-        (maxG - minG + 1) * (cardSize.height + rowGap) - rowGap + margin * 2;
+    // Rows are as tall as their tallest node (a box can be several cards
+    // high).
+    final rowTop = <int, double>{};
+    var y = margin;
+    for (var g = minG; g <= maxG; g++) {
+      rowTop[g] = y;
+      final tallest = positionsX.keys
+          .where((id) => gen[id] == g)
+          .map((id) => sizeOf(id).height)
+          .fold<double>(cardSize.height, math.max);
+      y += tallest + rowGap;
+    }
+    final width = (maxRight - minX) + margin * 2;
+    final height = y - rowGap + margin;
     final positions = <String, Offset>{};
     for (final e in positionsX.entries) {
       var x = e.value - minX + margin;
-      if (rtl) x = width - x - cardSize.width;
-      final y = (gen[e.key]! - minG) * (cardSize.height + rowGap) + margin;
-      positions[e.key] = Offset(x, y);
+      if (rtl) x = width - x - sizeOf(e.key).width;
+      positions[e.key] = Offset(x, rowTop[gen[e.key]!]!);
     }
 
     // Edges.
@@ -713,6 +791,7 @@ class TreeLayoutEngine {
       spouseEdges: spouseEdges,
       familyEdges: familyEdges,
       groups: groups,
+      sizes: sizes,
     );
   }
 }
