@@ -140,11 +140,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('siblings and uncles are list cards inside the tree',
+  testWidgets('groups too large for the screen are list cards in the tree',
       (tester) async {
     final store = await pumpPhone(tester);
-    expect(find.byType(GroupListCard), findsAtLeastNWidgets(2));
+    // On a phone: the uncles and aunts (with spouses, 5 cards) are folded;
+    // the two siblings and two children fit and stay cards.
+    expect(find.byType(GroupListCard), findsOneWidget);
     expect(find.text('الأعمام والعمات'), findsOneWidget);
+    expect(find.text('مريم الحسني'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(GroupListCard), matching: find.text('مريم الحسني')),
+        findsNothing);
     // Folded uncles are names in the list, not cards.
     expect(
         find.descendant(
@@ -160,7 +167,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    // Expand the uncles in the tree; siblings stay a list.
+    // Expand the uncles in the tree.
     final card = find.ancestor(
         of: find.text('الأعمام والعمات'), matching: find.byType(GroupListCard));
     await tester.tap(
@@ -168,7 +175,6 @@ void main() {
         warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('الأعمام والعمات'), findsOneWidget); // fold-back chip
-    expect(find.text('الإخوة والأخوات'), findsOneWidget);
     expect(
         find.descendant(
             of: find.byType(GroupListCard), matching: find.text('عمر الحسني')),
@@ -184,9 +190,44 @@ void main() {
     await tester.tap(find.byTooltip('توسيع كامل الشجرة'));
     await tester.pumpAndSettle();
     expect(find.byType(GroupListCard), findsNothing);
-    await tester.tap(find.byTooltip('اختصار الإخوة والأعمام والأخوال في قوائم'));
+    await tester.tap(find.byTooltip('اختصار الفئات الكبيرة في قوائم'));
     await tester.pumpAndSettle();
-    expect(find.byType(GroupListCard), findsAtLeastNWidgets(2));
+    expect(find.byType(GroupListCard), findsOneWidget);
+
+    // Ali's four children (three with spouses) don't fit: one list card.
+    final ali =
+        store.data.persons.values.firstWhere((p) => p.givenName == 'علي');
+    store.setFocus(ali.id);
+    await tester.pumpAndSettle();
+    final children = find.ancestor(
+        of: find.text('الأبناء'), matching: find.byType(GroupListCard));
+    expect(children, findsOneWidget);
+    expect(find.descendant(of: children, matching: find.text('عمر الحسني')),
+        findsOneWidget);
+  });
+
+  testWidgets('search ignores hamza, taa marbuta and diacritics',
+      (tester) async {
+    final store = await pumpPhone(tester);
+    await tester.tap(find.byTooltip('البحث عن شخص'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'خديجه الشامي');
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(
+        find.descendant(of: dialog, matching: find.text('خديجة الشامي')),
+        findsWidgets);
+    await tester.enterText(find.byType(TextField).last, 'احمد بن محمد');
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(of: dialog, matching: find.text('أحمد الحسني')),
+        findsWidgets);
+    await tester.enterText(find.byType(TextField).last, '١٩٨٥');
+    await tester.pumpAndSettle();
+    await tester.tap(
+        find.descendant(of: dialog, matching: find.text('أحمد الحسني')).first);
+    await tester.pumpAndSettle();
+    expect(store.data[store.focusId!]!.givenName, 'أحمد');
   });
 
   testWidgets('search ignores hamza, taa marbuta and diacritics',

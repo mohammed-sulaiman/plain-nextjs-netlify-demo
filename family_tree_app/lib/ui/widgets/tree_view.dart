@@ -52,6 +52,9 @@ class FamilyTreeViewState extends State<FamilyTreeView>
   Size _viewport = Size.zero;
   TreeLayout? _layout;
 
+  /// Smallest zoom the tree opens at (it zooms out to show more of it).
+  static const _minFitScale = 0.55;
+
   /// Empty space allowed around the tree when panning.
   static const _margin = 400.0;
 
@@ -98,7 +101,7 @@ class FamilyTreeViewState extends State<FamilyTreeView>
       _viewport.height / layout.size.height,
     );
     final scale = fit
-        ? fitScale.clamp(0.55, 1.0)
+        ? fitScale.clamp(_minFitScale, 1.0)
         : _controller.value.getMaxScaleOnAxis().clamp(0.5, 1.2);
     // Centre the focus person, but never leave the start of the tree cut
     // off (e.g. the top generation above the screen) when there is room.
@@ -225,24 +228,34 @@ class FamilyTreeViewState extends State<FamilyTreeView>
     if (focus == null) return const SizedBox.shrink();
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final cardSize = Size(cardWidth, cardHeightFor(settings.cardFields));
-    final layout = TreeLayoutEngine(
-      store.data,
-      scope: settings.scope,
-      cardSize: cardSize,
-      spouseGap: 44,
-      unitGap: 40,
-      familyGap: 110,
-      fold: settings.foldGroups ? foldableGroups : const {},
-      expanded: store.expandedGroups,
-    ).layout(focus, rtl: rtl, extraFocus: store.extraFocus);
-    _layout = layout;
     final colors = Theme.of(context).colorScheme;
-    final info = relationInfo(context, store.data, focus, layout.personIds);
     final showLabels = settings.cardFields.contains(CardField.relation);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         _viewport = constraints.biggest;
+        // A group (siblings, children, uncles and aunts …) becomes one list
+        // card when its cards would not fit across the screen at the
+        // zoomed-out level the tree opens at.
+        const spouseGap = 44.0;
+        final foldAbove = math.max(
+          2,
+          (_viewport.width / _minFitScale / (cardSize.width + spouseGap))
+              .floor(),
+        );
+        final layout = TreeLayoutEngine(
+          store.data,
+          scope: settings.scope,
+          cardSize: cardSize,
+          spouseGap: spouseGap,
+          unitGap: 40,
+          familyGap: 110,
+          fold: settings.foldGroups ? foldableGroups : const {},
+          expanded: store.expandedGroups,
+          foldAbove: foldAbove,
+        ).layout(focus, rtl: rtl, extraFocus: store.extraFocus);
+        _layout = layout;
+        final info = relationInfo(context, store.data, focus, layout.personIds);
         final extras = store.extraFocus.toList()..sort();
         final key = '$focus|${extras.join(',')}|${layout.size}';
         if (_centeredOn != key) {

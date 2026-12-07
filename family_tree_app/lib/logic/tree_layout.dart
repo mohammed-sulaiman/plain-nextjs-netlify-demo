@@ -72,6 +72,14 @@ const foldableGroups = {
   SummaryGroup.siblings,
   SummaryGroup.paternalUnclesAunts,
   SummaryGroup.maternalUnclesAunts,
+  SummaryGroup.children,
+};
+
+/// Row of a folded group relative to its owner.
+int _groupRow(SummaryGroup g) => switch (g) {
+  SummaryGroup.paternalUnclesAunts || SummaryGroup.maternalUnclesAunts => -1,
+  SummaryGroup.children => 1,
+  _ => 0,
 };
 
 /// Identifies [group] of the family around focus person [owner] (used to
@@ -84,7 +92,8 @@ String groupNodeId(String owner, SummaryGroup group) =>
 
 /// A folded group: drawn as one list card where its people would be.
 class LayoutGroup {
-  /// The focus person whose siblings / uncles and aunts these are.
+  /// The person whose siblings / uncles and aunts / children these are
+  /// (a focus person, or for children any parent shown in the tree).
   final String owner;
   final SummaryGroup group;
   final List<String> members; // sorted by birth
@@ -153,11 +162,16 @@ class TreeLayoutEngine {
   /// Groups (see [groupKey]) opened as cards although their kind is folded.
   final Set<String> expanded;
 
+  /// A group is folded only when it would take more than this many cards
+  /// (its people and their spouses), i.e. more than fit on the screen.
+  final int foldAbove;
+
   TreeLayoutEngine(
     this.data, {
     this.scope = const TreeScope(),
     this.fold = const {},
     this.expanded = const {},
+    this.foldAbove = 0,
     this.cardSize = const Size(150, 120),
     this.unitGap = 48,
     this.familyGap = 48,
@@ -172,28 +186,46 @@ class TreeLayoutEngine {
   Map<String, int> _around(
     String focusId,
     Set<String> spouseOnly, [
-    Map<SummaryGroup, LayoutGroup>? folded,
+    Map<String, LayoutGroup>? folded,
   ]) {
     final gen = <String, int>{focusId: 0};
-    void addGroup(
+
+    /// Adds [members] (the [g] of [owner]) to row [row], or folds them into
+    /// one list card when there are too many. Returns those added as cards.
+    List<String> addGroup(
+      String owner,
       SummaryGroup g,
-      List<String> members,
+      Iterable<String> members,
       List<String> parents,
       int row,
     ) {
+      final list = members
+          .where((m) => m != focusId && !gen.containsKey(m))
+          .toSet()
+          .toList();
+      if (list.isEmpty) return const [];
+      var cards = list.length;
+      if (scope.showSpouses) {
+        for (final m in list) {
+          cards += data.spousesOf(m).length;
+        }
+      }
       final fold =
           folded != null &&
           this.fold.contains(g) &&
-          !expanded.contains(groupKey(focusId, g));
-      for (final m in members) {
-        if (m == focusId) continue;
-        if (fold) {
-          final prev = folded[g];
-          folded[g] = LayoutGroup(focusId, g, [...?prev?.members, m], parents);
-        } else {
-          gen.putIfAbsent(m, () => row);
-        }
+          !expanded.contains(groupKey(owner, g)) &&
+          cards > foldAbove;
+      if (fold) {
+        folded.putIfAbsent(
+          groupKey(owner, g),
+          () => LayoutGroup(owner, g, list, parents),
+        );
+        return const [];
       }
+      for (final m in list) {
+        gen[m] = row;
+      }
+      return list;
     }
 
     // Ancestors.
@@ -215,6 +247,7 @@ class TreeLayoutEngine {
     if (scope.showSiblings) {
       final parents = data.parentsOf(focusId);
       addGroup(
+        focusId,
         SummaryGroup.siblings,
         [for (final p in parents) ...data.childrenOf(p)],
         parents,
@@ -237,6 +270,7 @@ class TreeLayoutEngine {
           }
         } else {
           addGroup(
+            focusId,
             g,
             sibs,
             data.parentsOf(p, kinds: {ParentKind.biological}),
@@ -251,11 +285,18 @@ class TreeLayoutEngine {
     for (var d = 1; d <= scope.descendantDepth; d++) {
       final next = <String>[];
       for (final x in frontier) {
-        for (final c in data.childrenOf(x)) {
-          if (gen.containsKey(c)) continue;
-          gen[c] = d;
-          next.add(c);
-        }
+        final kids = data.childrenOf(x).where((c) => !gen.containsKey(c));
+        if (kids.isEmpty) continue;
+        // The list card hangs from the parents all these children share.
+        final common = kids
+            .map((c) => data.parentsOf(c).toSet())
+            .reduce((a, b) => a.intersection(b));
+        next.addAll(
+          addGroup(x, SummaryGroup.children, kids, [
+            x,
+            ...common.where((p) => p != x),
+          ], d),
+        );
       }
       frontier = next;
     }
@@ -346,8 +387,8 @@ class TreeLayoutEngine {
         familyEdges: const [],
       );
     }
-    final folded = <String, Map<SummaryGroup, LayoutGroup>>{focusId: {}};
-    final gen = _around(focusId, spouseOnly, folded[focusId]);
+    final folded = <String, LayoutGroup>{};
+    final gen = _around(focusId, spouseOnly, folded);
     final extras = extraFocus
         .where((f) => f != focusId && data[f] != null)
         .toList();
@@ -355,7 +396,7 @@ class TreeLayoutEngine {
       final global = _generationsFrom(focusId);
       for (final f in extras) {
         final local = <String>{};
-        final around = _around(f, local, folded[f] = {});
+        final around = _around(f, local, folded);
         // Not connected to the main focus: keep its own rows.
         final offset = global[f] ?? 0;
         for (final e in around.entries) {
@@ -371,23 +412,20 @@ class TreeLayoutEngine {
     // cards; the rest become one list card in their row.
     final groups = <String, LayoutGroup>{};
     final inGroup = <String>{};
-    for (final owner in folded.keys) {
+    for (final f in folded.values) {
+      final owner = f.owner, g = f.group;
       if (!gen.containsKey(owner)) continue;
-      for (final g in foldableGroups) {
-        final f = folded[owner]![g];
-        if (f == null) continue;
-        final members =
-            f.members
-                .where((m) => !gen.containsKey(m) && !inGroup.contains(m))
-                .toSet()
-                .toList()
-              ..sort(data.compareByBirth);
-        if (members.isEmpty) continue;
-        inGroup.addAll(members);
-        final id = groupNodeId(owner, g);
-        groups[id] = LayoutGroup(owner, g, members, f.parents);
-        gen[id] = gen[owner]! + (g == SummaryGroup.siblings ? 0 : -1);
-      }
+      final members =
+          f.members
+              .where((m) => !gen.containsKey(m) && !inGroup.contains(m))
+              .toSet()
+              .toList()
+            ..sort(data.compareByBirth);
+      if (members.isEmpty) continue;
+      inGroup.addAll(members);
+      final id = groupNodeId(owner, g);
+      groups[id] = LayoutGroup(owner, g, members, f.parents);
+      gen[id] = gen[owner]! + _groupRow(g);
     }
     // Siblings sit on the outer side of their brother or sister's couple.
     bool before(LayoutGroup g, _Unit ownerUnit) =>
@@ -532,7 +570,9 @@ class TreeLayoutEngine {
     for (final e in groupUnits.entries) {
       final grp = groups[e.key]!;
       if (gen[e.key] != 0) continue;
-      final i = row0.indexWhere((u) => u.members.contains(grp.owner));
+      final i = grp.group == SummaryGroup.siblings
+          ? row0.indexWhere((u) => u.members.contains(grp.owner))
+          : -1;
       if (i < 0) {
         row0.add(e.value);
       } else {
