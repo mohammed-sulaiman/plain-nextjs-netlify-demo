@@ -427,6 +427,47 @@ void main() {
       expect(g, greaterThanOrEqualTo(110 - 0.5));
     });
 
+    test('only groups too large for the screen are folded', () {
+      final ali = id('علي'), ahmed = id('أحمد');
+      // Ali's 4 children + 3 spouses = 7 cards; more than 3 fit → folded.
+      final small = TreeLayoutEngine(d, fold: foldableGroups, foldAbove: 3)
+          .layout(ali);
+      final kids = small.groups[groupNodeId(ali, SummaryGroup.children)]!;
+      expect(kids.members.map((m) => d[m]!.givenName),
+          ['محمد', 'سارة', 'عمر', 'زيد']);
+      expect(small.generation[groupNodeId(ali, SummaryGroup.children)], 1);
+      // Grandchildren hang from the folded children: not shown.
+      expect(small.positions.containsKey(ahmed), isFalse);
+      expect(
+          small.familyEdges.any((e) =>
+              e.child == groupNodeId(ali, SummaryGroup.children) &&
+              e.parents.contains(ali)),
+          isTrue);
+      // A wide screen fits them all: nothing folded.
+      final wide = TreeLayoutEngine(d, fold: foldableGroups, foldAbove: 10)
+          .layout(ali);
+      expect(wide.groups, isEmpty);
+      expect(wide.positions.containsKey(ahmed), isTrue);
+      // From Ahmed on a phone: only the uncles (5 cards) are folded.
+      final phone = TreeLayoutEngine(d, fold: foldableGroups, foldAbove: 3)
+          .layout(ahmed);
+      expect(phone.groups.values.map((g) => g.group),
+          [SummaryGroup.paternalUnclesAunts]);
+      // Expanding Ali's children shows them, with their own children folded
+      // only where those don't fit.
+      final open = TreeLayoutEngine(d,
+              fold: foldableGroups,
+              foldAbove: 3,
+              expanded: {groupKey(ali, SummaryGroup.children)})
+          .layout(ali);
+      expect(open.positions.containsKey(id('عمر')), isTrue);
+      // Mohammed's 3 children + Ahmed's wife = 4 cards: folded under him.
+      final grand =
+          open.groups[groupNodeId(id('محمد'), SummaryGroup.children)]!;
+      expect(grand.members, contains(ahmed));
+      expect(open.generation[groupNodeId(id('محمد'), SummaryGroup.children)], 2);
+    });
+
     test('the families of extra focus people are folded too', () {
       // Layla (Ahmed's wife) as a second focus, with her parents and
       // six brothers and sisters.

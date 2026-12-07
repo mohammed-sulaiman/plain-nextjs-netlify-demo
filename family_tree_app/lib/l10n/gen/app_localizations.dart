@@ -1847,7 +1847,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideLists.
   ///
   /// In en, this message translates to:
-  /// **'Siblings and uncles/aunts appear in the tree as a short list per group. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.'**
+  /// **'A group too large for the screen (children, siblings, uncles and aunts on each side) appears in the tree as a short list. Tap a name to see their details, and ⇕ to expand that group as a tree (the other groups stay folded). The top bar button expands the whole tree.'**
   String get guideLists;
 
   /// No description provided for @ageYears.
@@ -2057,7 +2057,7 @@ abstract class AppLocalizations {
   /// No description provided for @foldGroupsIntoLists.
   ///
   /// In en, this message translates to:
-  /// **'Fold siblings, uncles and aunts into lists'**
+  /// **'Fold large groups into lists'**
   String get foldGroupsIntoLists;
 
   /// No description provided for @expandInTree.
