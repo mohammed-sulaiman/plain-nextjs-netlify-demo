@@ -1,0 +1,54 @@
+# Family tree app (family_tree_app/): checks every push and pull request, and
+# deploys the web build when main changes.
+#
+# Deploy targets switch on by themselves once their secrets exist
+# (Settings → Secrets and variables → Actions). Nothing secret lives in the repo.
+#   Cloudflare Pages: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#                     (optional variable CF_PAGES_PROJECT, default shajarat-family-tree)
+#   Netlify:          NETLIFY_AUTH_TOKEN (optional variable NETLIFY_SITE_ID)
+name: family-tree
+
+on:
+  push:
+    paths: ['family_tree_app/**', '.github/workflows/family-tree.yml']
+  pull_request:
+    paths: ['family_tree_app/**', '.github/workflows/family-tree.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: family-tree-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: family_tree_app
+
+jobs:
+  check-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/flutter
+          key: flutter-${{ hashFiles('family_tree_app/.flutter-version') }}
+      - name: Install Flutter (version from .flutter-version)
+        run: |
+          ./tool/setup_flutter.sh
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build web
+        run: ./tool/build_web.sh
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+        run: ./tool/deploy_cloudflare.sh
+      - name: Deploy to Netlify
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.NETLIFY_AUTH_TOKEN != ''
+        run: ./tool/deploy_netlify.sh

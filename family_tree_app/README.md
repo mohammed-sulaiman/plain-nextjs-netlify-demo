@@ -84,6 +84,8 @@ PGUSER=postgres ./supabase/tests/run.sh
 
 ## نشر نسخة الويب
 
+> للمتابعة من حساب أو جهاز جديد: `./tool/setup_flutter.sh` يثبّت نسخة Flutter المثبّتة في `.flutter-version`. النشر إلى Cloudflare Pages أو Netlify يتم تلقائياً من GitHub Actions عند إضافة الأسرار، أو يدوياً عبر `tool/deploy_cloudflare.sh` و`tool/deploy_netlify.sh`. التفاصيل في `CLAUDE.md` بجذر المستودع، وحالة العمل في `docs/HANDOFF.md`.
+
 ```bash
 ./tool/build_web.sh      # يبني build/web جاهزاً للرفع كما هو
 ```
