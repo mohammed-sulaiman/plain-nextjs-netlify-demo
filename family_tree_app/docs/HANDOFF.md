@@ -4,8 +4,11 @@ The running log that lets anyone (any account) continue the work. Update it in t
 
 ## Current status
 
-- `main` holds everything merged through PR #17. The live site <https://shajarat-family-tree.netlify.app> serves the app as of PR #16; #17 changed only tooling and docs.
-- CI on `main` passes. Its deploy steps are skipped until the repository secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, or `NETLIFY_AUTH_TOKEN`) are added.
+- `main` holds everything merged through PR #17.
+- The live site is the **private** <https://shajarat-family-tree.pages.dev>, behind a login gate.
+  - Any deploy removes the gate, so the gate must be re-applied afterwards. See `/CLAUDE.md` → Deploying.
+  - Netlify was closed by the owner on 2026-12-24 and now shows a "moved" page. Never deploy there unless the owner asks.
+- CI on `main` passes. Its deploy steps are skipped because no deploy secrets are set, and they must stay unset (see `/CLAUDE.md`).
 - Toolchain: Flutter 3.50.2, pinned in `.flutter-version`. Analyze is clean, all 56 tests pass, and the web build is identical to the live one.
 - Work in progress: none.
 
@@ -20,6 +23,7 @@ The running log that lets anyone (any account) continue the work. Update it in t
 - Search ignores Arabic diacritics and letter variants (`normalizeArabic`), and also matches the birth year.
 - The public build has no cloud keys, so each visitor's data stays in their own browser. Owners should back up with a GEDCOM export.
 - Pull requests are opened and merged only when the owner asks.
+- Deploy to Cloudflare only, and only when the owner asks; re-apply the login gate after each deploy. No Netlify deploys unless the owner asks explicitly (owner's rule, 2026-12-24).
 - General rules the owner states (rules that are not specific to this app) are also sent to the owner's «بروتوكول البرمجة» session (session_01Wj69dKtCKiLL1vmEqFubqg) with send_message, verbatim and with their date.
 
 ## Ideas not started
@@ -33,6 +37,13 @@ The running log that lets anyone (any account) continue the work. Update it in t
 - Dates that are a year only, or approximate.
 
 ## Log
+
+### 2026-12-29: deploy notes corrected
+
+- The «بروتوكول البرمجة» session reported, and this was checked, that:
+  - pages.dev is gated (`x-gate: 2`);
+  - the Netlify site shows the "moved" page.
+- Fixed `/CLAUDE.md` and this file. They had wrongly named Netlify as the live site and suggested adding the deploy secrets.
 
 ### 2026-12-29: the repository is self-sufficient (PR #17)
 

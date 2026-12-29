@@ -39,16 +39,19 @@ flutter test                           # must say "All tests passed!"
 
 ## Deploying the web app
 
-The live site is <https://shajarat-family-tree.netlify.app> (Netlify site id `2d69c81a-f5b7-4947-be8d-c3f38d17e20a`). The build has no Supabase keys, so every visitor's tree stays in their own browser.
+**Read this before any deploy.**
 
-You can deploy in either of two ways:
+- The live site is <https://shajarat-family-tree.pages.dev> (Cloudflare Pages). It is **private**, behind a login gate. Its current production deploy *is* the gate, which serves the app from deploy `90acdeb0`. Never delete that deploy.
+- A normal deploy to the production branch **replaces the gate and opens the site to everyone**. After every deploy, re-apply the gate:
+  1. Get the `site-gate` folder from the owner's private repository `mohammed-sulaiman/claude-code-project` (instructions in `site-gate/README.md`).
+  2. Run `node apply.mjs shajarat-family-tree.pages.dev` there.
+  3. Check that opening the site without logging in is refused, with the header `x-gate: 2`.
+- **Netlify is closed.** The owner closed it on 2026-12-24. `shajarat-family-tree.netlify.app` now shows a "moved" page with a download of the old saved tree. Deploy to Cloudflare only. **Never deploy to Netlify** unless the owner asks for it explicitly.
+- Deploy only when the owner asks.
+- Builds: `./tool/build_web.sh`, then `./tool/deploy_cloudflare.sh` (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment), then re-apply the gate as above. `tool/deploy_netlify.sh` exists only for an explicit request.
+- GitHub Actions (`.github/workflows/family-tree.yml`) analyzes, tests and builds every push. Its deploy steps run only on `main`, and only if the deploy secrets are set in the repository. **Do not add those secrets** while the gate has to be re-applied by hand: an automatic deploy would open the site.
 
-- **Automatically (GitHub Actions)**: `.github/workflows/family-tree.yml` analyzes, tests and builds on every push and pull request. On `main` it also deploys to each target whose secrets are set in the repository (Settings → Secrets and variables → Actions):
-  - Cloudflare Pages needs `CLOUDFLARE_API_TOKEN` (with "Cloudflare Pages: Edit" permission) and `CLOUDFLARE_ACCOUNT_ID`. The optional repository variable `CF_PAGES_PROJECT` defaults to `shajarat-family-tree`, so the site would be `https://shajarat-family-tree.pages.dev`.
-  - Netlify needs `NETLIFY_AUTH_TOKEN`, from an account with access to the site. The optional variable `NETLIFY_SITE_ID` targets a different site.
-- **By hand**: after `./tool/build_web.sh`, run `./tool/deploy_cloudflare.sh` or `./tool/deploy_netlify.sh` with the same values in the environment.
-
-Cache headers: `web/_headers` (Cloudflare) and `web/netlify.toml` (Netlify) hold the same rule. Only the content-hashed `main.dart.*` files are cached long-term. Keep the two files in sync.
+Cache headers: `web/_headers` (Cloudflare) and `web/netlify.toml` (Netlify) hold the same rule. Only the content-hashed `main.dart.*` files are cached long-term.
 
 ## Git workflow
 
