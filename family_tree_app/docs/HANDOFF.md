@@ -4,7 +4,8 @@ The running log that lets anyone (any account) continue the work. Update it in t
 
 ## Current status
 
-- `main` holds everything merged through PR #16, and the live site <https://shajarat-family-tree.netlify.app> serves it.
+- `main` holds everything merged through PR #17. The live site <https://shajarat-family-tree.netlify.app> serves the app as of PR #16; #17 changed only tooling and docs.
+- CI on `main` passes. Its deploy steps are skipped until the repository secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, or `NETLIFY_AUTH_TOKEN`) are added.
 - Toolchain: Flutter 3.50.2, pinned in `.flutter-version`. Analyze is clean, all 56 tests pass, and the web build is identical to the live one.
 - Work in progress: none.
 
@@ -19,6 +20,7 @@ The running log that lets anyone (any account) continue the work. Update it in t
 - Search ignores Arabic diacritics and letter variants (`normalizeArabic`), and also matches the birth year.
 - The public build has no cloud keys, so each visitor's data stays in their own browser. Owners should back up with a GEDCOM export.
 - Pull requests are opened and merged only when the owner asks.
+- General rules the owner states (rules that are not specific to this app) are also sent to the owner's «بروتوكول البرمجة» session (session_01Wj69dKtCKiLL1vmEqFubqg) with send_message, verbatim and with their date.
 
 ## Ideas not started
 
@@ -32,7 +34,7 @@ The running log that lets anyone (any account) continue the work. Update it in t
 
 ## Log
 
-### 2026-12-29: the repository is self-sufficient
+### 2026-12-29: the repository is self-sufficient (PR #17)
 
 - Added the permanent rule and full continuation notes in `/CLAUDE.md`.
 - Added `tool/setup_flutter.sh`, which installs the pinned Flutter and checks its checksum.
